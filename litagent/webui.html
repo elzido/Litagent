@@ -51,6 +51,7 @@ nav button.active{background:var(--accent-soft);border-color:rgba(226,176,74,.3)
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:7px;padding:0 4px}
 .chip{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);background:var(--bg2);
   border:1px solid var(--line);border-radius:999px;padding:5px 11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip .ct{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chip .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dim)}
 .chip.on .dot{background:var(--ok);box-shadow:0 0 8px rgba(127,201,143,.6)}
 .chip.off .dot{background:var(--bad)}
@@ -188,12 +189,12 @@ tbody tr:last-child td{border-bottom:none}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* ---------- карточки ---------- */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:14px;align-items:start;grid-auto-flow:row dense}
-.card{background:var(--bg1);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;
+.card{background:var(--bg1);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0;
   transition:border-color .18s var(--ease),transform .18s var(--ease),box-shadow .18s var(--ease)}
 .card:hover{border-color:var(--line2);transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,0,0,.25)}
-.card .ct{font-weight:600;line-height:1.4;margin-bottom:5px}
-.card .cm{color:var(--muted);font-size:12.5px;margin-bottom:9px}
-.card .ca{color:var(--dim);font-size:12.5px;margin:7px 0;max-height:4.6em;overflow:hidden}
+.card .ct{font-weight:600;line-height:1.4;margin-bottom:5px;overflow-wrap:anywhere}
+.card .cm{color:var(--muted);font-size:12.5px;margin-bottom:9px;overflow-wrap:anywhere}
+.card .ca{color:var(--dim);font-size:12.5px;margin:7px 0;max-height:4.6em;overflow:hidden;overflow-wrap:anywhere}
 .card .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .stat-chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .stat{background:var(--bg1);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:13px;color:var(--muted)}
@@ -214,10 +215,12 @@ tbody tr:last-child td{border-bottom:none}
   line-height:0;transition:all .16s var(--ease);flex:none}
 .run-row .run-del:hover{color:var(--bad);background:var(--bad-bg);transform:scale(1.1)}
 .run-row .run-del:active{transform:scale(.95)}
-.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
-.meta{background:var(--bg0);border:1px solid var(--line);border-radius:9px;padding:9px 13px}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px;margin-bottom:16px}
+.meta{background:var(--bg0);border:1px solid var(--line);border-radius:9px;padding:9px 13px;min-width:0}
 .meta .mk{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
 .meta .mv{font-size:14.5px;font-weight:600;margin-top:2px;word-break:break-word}
+.meta .mv.num{white-space:normal}
+.meta .src-tag{white-space:normal;overflow-wrap:anywhere}
 details.plan{background:var(--bg0);border:1px solid var(--line);border-radius:9px;padding:9px 13px;margin-bottom:8px}
 details.plan summary{cursor:pointer;color:var(--muted);font-size:13px}
 details.plan pre{font:12px/1.6 var(--mono);color:#c9cdd6;overflow-x:auto;margin:9px 0 2px}
@@ -225,10 +228,9 @@ details.adv{margin-top:14px}
 details.adv summary{cursor:pointer;color:var(--muted);font-size:13px;user-select:none}
 details.adv summary:hover{color:var(--text)}
 /* ---------- конфиг ---------- */
-#cfg-form .panel{position:relative}
-.cfg-actions{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(14,16,19,0),var(--bg0) 30%);
-  padding:18px 0 6px;display:flex;align-items:center;gap:14px;z-index:5}
-#cfg-path{font-family:var(--mono);font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfg-actions{position:sticky;bottom:0;background:var(--bg0);border-top:1px solid var(--line);
+  box-shadow:0 -10px 18px rgba(14,16,19,.85);padding:10px 0 8px;display:flex;align-items:center;gap:14px;z-index:5;flex-wrap:wrap}
+#cfg-path{font-family:var(--mono);font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 140px}
 /* ---------- тосты и модалка ---------- */
 #toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:9px;z-index:60;max-width:380px}
 .toast{background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--accent);border-radius:10px;
@@ -333,13 +335,16 @@ details.adv summary:hover{color:var(--text)}
 #lib-tags .tchip .cnt{opacity:.6;margin-left:5px;font-size:10.5px}
 #lib-tags .tag-add-btn{white-space:nowrap;flex:none}
 /* ---------- каталог модулей ---------- */
-.mod-cards .card{height:auto;overflow:visible;display:flex;flex-direction:column}
-.mod-cards .card .ct{font-size:15px;-webkit-line-clamp:unset;display:block}
-.mod-cards .card .cm{-webkit-line-clamp:unset;white-space:normal;margin-bottom:10px;line-height:1.55}
+.mod-cards .card{height:auto;overflow:visible;display:flex;flex-direction:column;min-width:0}
+.mod-cards .card .ct{font-size:15px;-webkit-line-clamp:unset;display:block;overflow-wrap:anywhere}
+.mod-cards .card .cm{-webkit-line-clamp:unset;white-space:normal;margin-bottom:10px;line-height:1.55;overflow-wrap:anywhere}
 .mod-head{display:flex;align-items:center;gap:11px;margin-bottom:9px}
+.mod-head>div{min-width:0;flex:1}
+#mod-view-title{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mod-newtab{flex:none}
 .mod-ico{width:38px;height:38px;flex:none;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(226,176,74,.35);
   display:flex;align-items:center;justify-content:center;color:var(--accent)}
-.mod-cat{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.mod-cat{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;overflow-wrap:anywhere}
 .mod-feats{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .mod-feats .st{font-size:11px}
 /* ---------- выборочное скачивание ---------- */
@@ -902,16 +907,29 @@ const TRASH_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" str
 
 /* ---------- навигация ---------- */
 const loaders={search:loadSearch,library:loadLibrary,runs:loadRuns,modules:loadModules,presets:loadPresets,sites:loadSites,config:loadConfig};
-function showPage(name,arg){
+let routedHash=null;
+function showPage(name,arg,fromPop){
   if(!loaders[name])name="search";
   $$(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
   $$("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
   const hash="#"+name+(arg?"/"+arg:"");
-  if(location.hash!==hash)history.replaceState(null,"",hash);
+  routedHash=hash;
+  /* переход создаёт запись истории — «назад» возвращает на прошлую страницу;
+     при разборе popstate/hashchange запись не создаём (replaceState) */
+  if(location.hash!==hash){
+    if(fromPop)history.replaceState(null,"",hash);
+    else history.pushState(null,"",hash);
+  }
   loaders[name](arg).catch(e=>toast(e.message,"bad"));
 }
-function routeHash(){const[name,arg]=location.hash.slice(1).split("/");showPage(name,arg);}
+/* popstate и hashchange могут прийти оба на одно «назад» — не грузим страницу дважды */
+function routeHash(){
+  if(routedHash===location.hash)return;
+  const[name,...rest]=location.hash.slice(1).split("/");
+  showPage(name,rest.join("/"),true);
+}
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)showPage(b.dataset.page);});
+window.addEventListener("popstate",routeHash);
 window.addEventListener("hashchange",routeHash);
 
 /* ---------- общее состояние ---------- */
@@ -1082,7 +1100,7 @@ function renderJobResult(run){
     if(d.no_pdf||d.failed)html+=`<div class="stat"><b>${(d.no_pdf||0)+(d.failed||0)}</b>без PDF / ошибок</div>`;
   }
   if(m.target)html+=`<div class="stat"><b>${m.target.reached} из ${m.target.requested}</b>цель по PDF</div>`;
-  html+=`</div><div class="launch" style="margin-bottom:12px"><a class="btn small" href="#runs" onclick="openRun('${esc(run.id)}');return false">Открыть полный отчёт</a></div>`;
+  html+=`</div><div class="launch" style="margin-bottom:12px"><a class="btn small" href="#runs/${esc(run.id)}" onclick="showPage('runs','${esc(run.id)}');return false">Открыть полный отчёт</a></div>`;
   if(cands.length){
     const untouched=cands.every(c=>!c.status);
     html+=untouched
@@ -1524,7 +1542,9 @@ $("#lib-list").addEventListener("focusout",e=>{
 
 /* ---------- запуски ---------- */
 let curRunId=null, lastRunIds=[];
-async function loadRuns(){
+async function loadRuns(runId){
+  if(runId){await openRun(runId,true);return;}
+  curRunId=null;
   $("#run-detail").style.display="none";$("#runs-list").style.display="";
   const d=await api("/api/runs");
   lastRunIds=d.runs.map(r=>r.id);
@@ -1553,15 +1573,16 @@ async function deleteRuns(ids){
   try{
     const r=await api("/api/runs/delete",{method:"POST",body:JSON.stringify({ids})});
     toast(`Удалено запусков: ${r.deleted}`+(r.errors.length?` · ошибок: ${r.errors.length}`:""),"ok");
-    await loadRuns();
+    showPage("runs");await loadRuns();
   }catch(e){toast(e.message,"bad");}
 }
-$("#run-back").onclick=()=>{$("#run-detail").style.display="none";$("#runs-list").style.display="";};
+$("#run-back").onclick=()=>showPage("runs");
 $("#runs-clear-all").onclick=()=>deleteRuns(lastRunIds);
 $("#run-delete").onclick=()=>deleteRuns([curRunId]);
-async function openRun(id){
-  showPage("runs");
-  let run;try{run=await api("/api/runs/"+id);}catch(e){toast(e.message,"bad");return;}
+async function openRun(id,noNav){
+  if(!noNav){showPage("runs",id);return;}
+  let run;try{run=await api("/api/runs/"+id);}catch(e){toast(e.message,"bad");showPage("runs");return;}
+  $("#runs-toolbar").style.display="none";
   curRunId=id;
   $("#runs-list").style.display="none";$("#run-detail").style.display="";
   const m=run.meta,d=m.downloads||{},http=m.http||{};
@@ -1639,6 +1660,12 @@ const MOD_ICONS={
   forest:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18"/><path d="M4 6.5h7M6 5v3M5 11h11M13 9.5v3M6.5 15.5h8M10 14v3"/><path d="M9 19.5l3-1.5 3 1.5-3 1.5z" fill="currentColor" stroke="none"/></svg>',
   stars:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5l2.47 5.01 5.53.8-4 3.9.94 5.5L12 16.11l-4.94 2.6.94-5.5-4-3.9 5.53-.8z"/></svg>',
   tool:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 6.5a4.5 4.5 0 00-6 6L3 18l3 3 5.5-5.5a4.5 4.5 0 006-6L14 13l-3-3 3.5-3.5z"/></svg>'};
+/* смена адреса iframe без записи в историю браузера: иначе «назад» откатывает
+   iframe на about:blank вместо возврата в каталог (пустой экран) */
+function frameGo(url){
+  const fr=$("#mod-frame");
+  try{fr.contentWindow.location.replace(url);}catch(e){fr.src=url;}
+}
 async function loadModules(moduleId){
   if(!modData)modData=await api("/api/modules");
   if(moduleId){
@@ -1646,7 +1673,7 @@ async function loadModules(moduleId){
     openModule(moduleId);return;
   }
   $("#modules-catalog").style.display="";$("#module-view").style.display="none";
-  $("#mod-frame").src="about:blank";
+  frameGo("about:blank");
   renderModCats();renderModules();
 }
 function renderModCats(){
@@ -1678,7 +1705,7 @@ function openModule(id){
   $("#modules-catalog").style.display="none";$("#module-view").style.display="";
   $("#mod-view-title").textContent=m?m.title:"";
   $("#mod-newtab").href="/modules/"+encodeURIComponent(id);
-  $("#mod-frame").src="/modules/"+encodeURIComponent(id);
+  frameGo("/modules/"+encodeURIComponent(id));
   if(location.hash!=="#modules/"+id)history.replaceState(null,"","#modules/"+id);
 }
 $("#mod-cats").addEventListener("click",e=>{
