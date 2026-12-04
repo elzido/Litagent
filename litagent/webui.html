@@ -194,7 +194,9 @@ tbody tr:last-child td{border-bottom:none}
 .card:hover{border-color:var(--line2);transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,0,0,.25)}
 .card .ct{font-weight:600;line-height:1.4;margin-bottom:5px;overflow-wrap:anywhere}
 .card .cm{color:var(--muted);font-size:12.5px;margin-bottom:9px;overflow-wrap:anywhere}
-.card .ca{color:var(--dim);font-size:12.5px;margin:7px 0;max-height:4.6em;overflow:hidden;overflow-wrap:anywhere}
+.card .ca{color:var(--dim);font-size:12.5px;line-height:1.55;margin:7px 0;max-height:9.3em;overflow-y:auto;
+  overflow-wrap:anywhere;scrollbar-width:thin;overscroll-behavior:contain;padding-right:6px}
+.card .ca::-webkit-scrollbar{width:6px}
 .card .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .stat-chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .stat{background:var(--bg1);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:13px;color:var(--muted)}
@@ -310,7 +312,7 @@ details.adv summary:hover{color:var(--text)}
 .expand:hover{color:var(--teal);border-color:rgba(127,212,193,.5)}
 .card.open{grid-column:1/-1}
 .card.open .ct{-webkit-line-clamp:unset;font-size:14.5px}
-.card .ca{max-height:9em}
+.card.open .ca{max-height:18.6em}
 /* ---------- доп. материалы ---------- */
 .supps{display:flex;flex-direction:column;gap:6px;margin-top:9px}
 .supps .sh{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
