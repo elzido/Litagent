@@ -1,0 +1,34 @@
+# Litagent — заметки для агентов
+
+## Что это
+Агент поиска и легального скачивания научных статей. Русский язык во всех текстах (CLI, help, README, UI).
+Жёсткие ограничения: **только stdlib Python ≥ 3.11**, никаких внешних зависимостей; веб-UI — один файл
+`litagent/webui.html`; сервер слушает 127.0.0.1; ключи/конфиг только локально (`litagent.toml`, в .gitignore).
+
+## Команды
+- Тесты: `python3 -m unittest discover -s tests` (офлайн, ~244 теста, ~10 с, 3 skip — это норма).
+- Веб: `python3 -m litagent web` → http://127.0.0.1:8765.
+- Справка: `python3 -m litagent help <тема>`; темы — в `litagent/helptext.py` (TOPICS).
+- Тест `test_help` проверяет согласованность справки — при добавлении команды/темы правьте helptext.py и README вместе.
+
+## Архитектура (ключевое)
+- `litagent/agent.py` — оркестрация поиска/скачивания; каждый запуск пишет `runs/<ID>/run.json`,
+  `results.csv` и `candidates.json` (ВСЕ найденные статьи после дедупликации — для выборочного скачивания).
+- `litagent/cli.py` — команды manual/auto/check/notes/sites/preset/organize/clean/download/web/help.
+  `download --run ID [--select N,M-K|--all]` — выборочная докачка из candidates.json; без --select/--all —
+  интерактивный список (не-tty → SystemExit). Разбор номеров: `parse_selection`.
+- `litagent/web.py` — stdlib HTTP-сервер + JSON API; фоновые задачи по одной; скачивание кандидатов —
+  `POST /api/runs/<id>/download`. Модули: `GET /api/modules`, страницы `/modules/<id>` (защита путей, ID_RE).
+- `litagent/modules/` — модульная система в стиле researchgold.org: реестр `api.py` сканирует папки,
+  модуль = папка `<id>/` с `manifest.json` (id/title/description/category/features/icon/version) + `index.html`
+  (самодостаточный HTML+CSS+JS, всё в браузере). Категории: prisma|search|quality|meta|protocol|other.
+  Встроенные: prisma_flow, picos_builder, search_builder, prisma_scr_checklist.
+- `litagent/store.py` — библиотека: index.json, pdf/<источник>/, xml/, supp/, runs/.
+- UI-навигация: Поиск, Библиотека, Запуски (в детали — таблица кандидатов с чекбоксами), Модули, Пресеты, Сайты, Конфиг.
+
+## Правила работы
+- Правки минимальные, стиль существующего кода; комментарии редкие, по-русски.
+- Тесты офлайн: моки и loopback-серверы; сеть наружу из среды закрыта (живые API не проверять).
+- Не коммитить: litagent.toml, library/, __pycache__ (все в .gitignore).
+- researchgold.org напрямую недоступен из среды — использовались кэшированные дампы; новые модулы
+  делайте по образцу четырёх встроенных.
