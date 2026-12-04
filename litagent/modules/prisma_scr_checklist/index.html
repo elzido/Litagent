@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чеклист PRISMA-ScR — litagent</title>
+<style>
+:root{--bg:#12151b;--panel:#191e26;--panel2:#202733;--line:#2b3341;--line2:#384254;--text:#dce3ec;--muted:#8b96a8;
+  --accent:#e0a437;--accent2:#f0bc5e;--ok:#59c26e;--mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px;text-decoration:none}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.sm{padding:4px 10px;font-size:12.5px}
+.wrap{max-width:1020px;margin:0 auto;padding:18px}
+.progress{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 14px;margin-bottom:16px}
+.progress .bar{flex:1;height:9px;background:var(--panel2);border-radius:5px;overflow:hidden}
+.progress .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.progress b{font-family:var(--mono);font-size:13px}
+h2.sec{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent2);margin:20px 0 8px}
+.item{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 14px;margin-bottom:8px}
+.item.done{border-color:#2e4a33}
+.item input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--ok);flex:none}
+.item .body{flex:1;min-width:0}
+.item .t{font-size:13.5px}
+.item .t b{color:var(--accent2);font-family:var(--mono);font-size:12px;margin-right:6px}
+.item .opt{font-size:11px;color:var(--muted);border:1px solid var(--line2);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.item .meta{display:flex;gap:8px;margin-top:7px}
+.item .meta input{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--text);padding:4px 8px;font-size:12.5px}
+.item .meta input:focus{outline:none;border-color:var(--accent)}
+.item .meta .where{width:130px}
+.item .meta .note{flex:1}
+.hint{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Чеклист PRISMA-ScR</h1>
+  <span class="sub">scoping review · Tricco et al., Ann Intern Med 2018</span>
+  <span class="spacer"></span>
+  <button class="sm" id="reset">Сбросить</button>
+  <button class="primary sm" id="csv">Экспорт CSV</button>
+</header>
+<div class="wrap">
+  <div class="progress"><b id="ptext">0 / 20</b><div class="bar"><i id="pbar"></i></div><span class="hint">обязательные пункты</span></div>
+  <div id="list"></div>
+  <p class="hint">Отметьте пункт, когда он отражён в рукописи; в поле «Раздел/стр.» укажите, где именно.
+  Пункты 12 и 22 — дополнительные (critical appraisal), для scoping-обзора необязательны и не входят в прогресс.
+  Всё сохраняется локально в браузере.</p>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const LS='litagent_module_prisma_scr';
+const ITEMS=[
+ ['TITLE','Заголовок','Название определяет работу как scoping review.',false],
+ ['ABSTRACT','Структурированное резюме','Фон; цель; критерии допуска; источники доказательств; методы картирования (charting); результаты; выводы.',false],
+ ['INTRODUCTION','Обоснование','Опишите обоснование обзора в контексте существующих знаний.',false],
+ ['INTRODUCTION','Цели','Сформулируйте цели и вопросы обзора со ссылкой на ключевые элементы (популяция, концепция, контекст).',false],
+ ['METHODS','Протокол и регистрация','Укажите, существует ли протокол, зарегистрирован ли он и где его можно найти (или поясните отсутствие).',false],
+ ['METHODS','Критерии допуска','Обоснуйте критерии допуска источников доказательств и объясните, как они применялись.',false],
+ ['METHODS','Источники информации','Опишите все базы данных и другие источники (даты охвата, последний поиск, контакты экспертов и пр.).',false],
+ ['METHODS','Поиск','Представьте полную стратегию поиска хотя бы для одной базы, включая ограничения, чтобы поиск можно было повторить.',false],
+ ['METHODS','Отбор источников доказательств','Опишите процесс отбора (скрининг, критерии допуска, число рецензентов, согласие).',false],
+ ['METHODS','Извлечение данных (charting)','Опишите методы извлечения данных: формы, кто извлекал, самостоятельно или в паре, калибровка, подтверждение.',false],
+ ['METHODS','Элементы данных','Перечислите и определите все элементы, по которым строилось картирование данных.',false],
+ ['METHODS','Критическая оценка отдельных источников','Если проводилась — опишите методы критической оценки отдельных источников доказательств.',true],
+ ['RESULTS','Отбор источников','Приведите числа: проскринено, оценено по полному тексту, включено; причины исключений на каждом этапе (диаграмма).',false],
+ ['RESULTS','Характеристики источников','Прокартируйте характеристики каждого источника: цитата, авторы, год, страна, дизайн, элементы популяции/концепции/контекста.',false],
+ ['RESULTS','Критическая оценка внутри источников','Если проводилась — представьте данные критической оценки каждого источника.',true],
+ ['RESULTS','Результаты по отдельным источникам','Для каждого источника представьте прокартированные элементы данных и релевантные для вопросов обзора.',false],
+ ['RESULTS','Синтез результатов','Обобщите результаты картирования в разрезе целей и вопросов обзора (таблицы, диаграммы, качественный синтез).',false],
+ ['DISCUSSION','Обобщение доказательств','Обобщите главные результаты в контексте целей обзора и предыдущих обзоров/исследований.',false],
+ ['DISCUSSION','Ограничения','Обсудите ограничения процесса обзора и включённых доказательств.',false],
+ ['DISCUSSION','Выводы','Дайте общую интерпретацию результатов в контексте целей; последствия для исследований, практики и политики.',false],
+ ['FUNDING','Финансирование','Опишите источники финансирования обзора и включённых источников, роль спонсоров.',false],
+ ['OTHER','Конкурирующие интересы','Заявите о конфликтах интересов авторов обзора.',false]
+];
+function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&typeof s==='object')return s;}catch(e){}return {};}
+let st=load();
+function save(){try{localStorage.setItem(LS,JSON.stringify(st));}catch(e){}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function render(){
+  let html='',sec='';
+  ITEMS.forEach((it,i)=>{
+    const [s,t,d,opt]=it;
+    if(s!==sec){sec=s;html+=`<h2 class="sec">${s}</h2>`;}
+    const e=st[i]||{};
+    html+=`<div class="item ${e.done?'done':''}" data-i="${i}">
+      <input type="checkbox" ${e.done?'checked':''} title="Пункт отражён в рукописи">
+      <div class="body">
+        <div class="t"><b>${i+1}</b>${esc(t)}${opt?'<span class="opt">дополнительный</span>':''}<div class="hint">${esc(d)}</div></div>
+        <div class="meta">
+          <input class="where" placeholder="Раздел/стр." value="${esc(e.where||'')}">
+          <input class="note" placeholder="Заметка (что сделано, что осталось)" value="${esc(e.note||'')}">
+        </div>
+      </div></div>`;
+  });
+  $('#list').innerHTML=html;
+  document.querySelectorAll('.item').forEach(el=>{
+    const i=el.dataset.i;
+    const e=st[i]||(st[i]={});
+    el.querySelector('input[type=checkbox]').addEventListener('change',ev=>{e.done=ev.target.checked;el.classList.toggle('done',e.done);save();progress();});
+    el.querySelector('.where').addEventListener('input',ev=>{e.where=ev.target.value;save();});
+    el.querySelector('.note').addEventListener('input',ev=>{e.note=ev.target.value;save();});
+  });
+  progress();
+}
+function progress(){
+  const req=ITEMS.map((it,i)=>i).filter(i=>!ITEMS[i][3]);
+  const done=req.filter(i=>st[i]&&st[i].done).length;
+  $('#ptext').textContent=done+' / '+req.length;
+  $('#pbar').style.width=(100*done/req.length)+'%';
+}
+function csv(){
+  const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+  let out='\ufeff№,Раздел,Пункт,Обязательный,Выполнен,Раздел/стр.,Заметка\n';
+  ITEMS.forEach((it,i)=>{
+    const e=st[i]||{};
+    out+=[i+1,it[0],it[1],it[3]?'нет':'да',e.done?'да':'нет',e.where||'',e.note||''].map(q).join(',')+'\n';
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([out],{type:'text/csv;charset=utf-8'}));
+  a.download='prisma-scr-checklist.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#csv').onclick=csv;
+$('#reset').onclick=()=>{if(confirm('Сбросить все отметки и заметки?')){st={};save();render();}};
+render();
+</script>
+</body>
+</html>

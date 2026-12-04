@@ -656,6 +656,159 @@ class TestJobs(unittest.TestCase):
         self.assertEqual(cm.exception.code, 404)
 
 
+class TestRunCandidates(Tmp):
+    """candidates.json в детали запуска и выборочное скачивание через /api/runs/<id>/download."""
+
+    def write_candidates(self, rid="20261122-120000", entries=None):
+        d = self.write_run(rid)
+        if entries is None:
+            entries = [
+                {"pk": "doi:10.1/x", "title": "CRISPR therapy", "doi": "10.1/x", "sources": ["pubmed"],
+                 "is_oa": True, "status": "pdf", "file": "pdf/pubmed/Smith_2022_Test_1a2b3c4d.pdf"},
+                {"pk": "doi:10.1/y", "title": "Second paper", "doi": "10.1/y", "sources": ["pubmed"], "is_oa": False},
+                {"pk": "doi:10.1/z", "title": "Third paper", "doi": "10.1/z", "sources": ["crossref"], "is_oa": False},
+            ]
+        (d / "candidates.json").write_text(json.dumps(entries), encoding="utf-8")
+        return d
+
+    def fake_start(self):
+        """Перехватывает запуск фоновой задачи: проверяем argv, не запуская процесс."""
+        from litagent.web import Job
+        seen = {}
+
+        def start(kind, argv, title, params=None):
+            seen.update(kind=kind, argv=argv, title=title, params=params)
+            return Job("test-job", kind, argv, title, params)
+        return seen, start
+
+    def test_run_detail_exposes_candidates(self):
+        self.write_candidates()
+        got = self.app.get_run("20261122-120000")
+        self.assertEqual(len(got["candidates"]), 3)
+        self.assertEqual(got["candidates"][0]["doi"], "10.1/x")
+        self.assertEqual(len(got["results"]), 1)               # results.csv — только скачанные, candidates — все
+
+    def test_run_detail_without_candidates(self):
+        self.write_run()
+        self.assertNotIn("candidates", self.app.get_run("20261122-120000"))
+
+    def test_download_select_builds_argv(self):
+        self.write_candidates()
+        seen, start = self.fake_start()
+        with mock.patch.object(self.app.jobs, "start", start):
+            out = self.app.post_run_download("20261122-120000", {"select": [3, 1, 1], "pdf_only": True, "workers": 2})
+        self.assertEqual(out["job"]["kind"], "download")
+        self.assertEqual(seen["kind"], "download")
+        argv = seen["argv"]
+        i = argv.index("download")
+        self.assertEqual(argv[i:i + 4], ["download", "--run", "20261122-120000", "--out"])
+        self.assertEqual(argv[argv.index("--select") + 1], "1,3")     # сортировка и дедупликация
+        self.assertIn("--pdf-only", argv)
+        self.assertEqual(argv[argv.index("--workers") + 1], "2")
+        self.assertEqual(seen["params"]["select"], [1, 3])
+
+    def test_download_all_and_flags(self):
+        self.write_candidates()
+        seen, start = self.fake_start()
+        with mock.patch.object(self.app.jobs, "start", start):
+            self.app.post_run_download("20261122-120000", {"all": True, "oa_only": True, "supplements": True})
+        self.assertIn("--all", seen["argv"])
+        self.assertIn("--oa-only", seen["argv"])
+        self.assertIn("--supplements", seen["argv"])
+        self.assertNotIn("--select", seen["argv"])
+        self.assertEqual(seen["params"]["select"], "all")
+
+    def test_download_validation(self):
+        self.write_candidates()
+        for bad in ({}, {"select": []}, {"select": [0]}, {"select": [4]}, {"select": ["1"]}, {"select": [True]},
+                    {"workers": 0}):
+            with self.assertRaises(ApiError) as cm:
+                self.app.post_run_download("20261122-120000", bad)
+            self.assertEqual(cm.exception.code, 400, bad)
+        with self.assertRaises(ApiError) as cm:
+            self.app.post_run_download("../evil", {"all": True})
+        self.assertEqual(cm.exception.code, 400)
+
+    def test_download_without_candidates_404(self):
+        self.write_run()
+        with self.assertRaises(ApiError) as cm:
+            self.app.post_run_download("20261122-120000", {"all": True})
+        self.assertEqual(cm.exception.code, 404)
+
+    def test_download_busy_409(self):
+        self.write_candidates()
+        self.app.jobs.current = type("J", (), {"state": "running", "title": "поиск"})()
+        with self.assertRaises(ApiError) as cm:
+            self.app.post_run_download("20261122-120000", {"all": True})
+        self.assertEqual(cm.exception.code, 409)
+
+    def test_download_job_runs_offline(self):
+        """Настоящий фоновый CLI download: oa_only отсекает не-OA записи, скачанная берётся из индекса — без сети."""
+        self.write_index()                                   # статья 10.1/x уже в библиотеке → статус exists
+        self.write_candidates()
+        self.app.config_path.write_text('email = "t@e.org"\n', encoding="utf-8")
+        repo = str(Path(__file__).resolve().parents[1])
+        with mock.patch.dict(os.environ, {"PYTHONPATH": repo + os.pathsep + os.environ.get("PYTHONPATH", "")}):
+            out = self.app.post_run_download("20261122-120000", {"all": True, "oa_only": True})
+            job = self.app.jobs.get(out["job"]["id"])
+            t0 = time.monotonic()
+            while job.state == "running" and time.monotonic() - t0 < 30:
+                time.sleep(0.05)
+        self.assertEqual(job.state, "done", "\n".join(job.lines))
+        cand = json.loads((self.cwd / "library" / "runs" / "20261122-120000" / "candidates.json").read_text(encoding="utf-8"))
+        self.assertEqual([c["status"] for c in cand[1:]], ["skip:not_oa", "skip:not_oa"])
+        self.assertEqual(cand[0]["status"], "exists")          # уже скачана — повторно не качается
+        self.assertTrue(cand[0]["file"])
+
+
+class TestModulesApi(Tmp):
+    """Реестр модулей: каталог, страницы, обнаружение новых папок."""
+
+    def test_catalog_lists_builtin_modules(self):
+        got = self.app.get_modules()
+        ids = [m["id"] for m in got["modules"]]
+        for mid in ("prisma_flow", "picos_builder", "search_builder", "prisma_scr_checklist"):
+            self.assertIn(mid, ids)
+        cats = {c["id"]: c["count"] for c in got["categories"]}
+        self.assertEqual(sum(cats.values()), len(ids))
+        self.assertGreaterEqual(cats["protocol"], 2)
+        for m in got["modules"]:
+            self.assertTrue(m["title"] and m["description"] and m["category_title"])
+
+    def test_module_page_and_errors(self):
+        page = self.app.get_module_page("prisma_flow")
+        self.assertIn(b"<html", page.lower())
+        for bad in ("нет_такого", "../web", "PRISMA"):
+            with self.assertRaises(ApiError) as cm:
+                self.app.get_module_page(bad)
+            self.assertEqual(cm.exception.code, 404)
+
+    def test_registry_discovers_new_folder(self):
+        """Новый модуль = новая папка с manifest.json + index.html, без правок кода."""
+        from litagent import modules
+        root = self.cwd / "mods"
+        good = root / "mytool"
+        good.mkdir(parents=True)
+        (good / "manifest.json").write_text(json.dumps(
+            {"id": "mytool", "title": "Мой инструмент", "description": "тест", "category": "meta"}), encoding="utf-8")
+        (good / "index.html").write_text("<html>инструмент</html>", encoding="utf-8")
+        no_html = root / "nohtml"
+        no_html.mkdir()
+        (no_html / "manifest.json").write_text(json.dumps({"id": "nohtml", "title": "Без страницы"}), encoding="utf-8")
+        bad_id = root / "badid"
+        bad_id.mkdir()
+        (bad_id / "manifest.json").write_text(json.dumps({"id": "Плохой ID", "title": "x"}), encoding="utf-8")
+        (bad_id / "index.html").write_text("<html></html>", encoding="utf-8")
+        with mock.patch.object(modules.api, "MODULES_DIR", root):
+            mods = modules.list_modules()
+            self.assertEqual([m["id"] for m in mods], ["mytool"])
+            self.assertEqual(mods[0]["category"], "meta")
+            self.assertEqual(modules.get_module("mytool")["title"], "Мой инструмент")
+            self.assertIn("инструмент", modules.module_page("mytool").decode("utf-8"))
+            with self.assertRaises(modules.api.ModuleError):
+                modules.get_module("nohtml")
+
+
 class TestHttp(Tmp):
     """Дымовой тест настоящего HTTP-сервера на случайном порту."""
 

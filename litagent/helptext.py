@@ -9,7 +9,7 @@ TOPICS: dict[str, tuple[str, str]] = {
 2. Проверьте доступность источников и модели:   python -m litagent check
 3. Ручной поиск:  python -m litagent manual -q "crispr; sickle cell" --oa-only
 4. Авто-поиск:    python -m litagent auto "цель на человеческом языке" --notes literature_search_systems.tex
-Подробно: help manual | auto | presets | sites | import | pmc | pdf | speed | clean | llm | web | files | tags | supp | limits"""),
+Подробно: help manual | auto | presets | sites | import | pmc | pdf | speed | clean | llm | web | files | tags | supp | limits | download | modules"""),
     "manual": ("ручной режим", """\
 python -m litagent manual -q "тема" [-q "ещё тема"] [--topics файл.txt]
 Мини-язык темы: `;` — И между группами, `|` — ИЛИ внутри группы, `-слово` — исключение.
@@ -105,10 +105,32 @@ GigaChat (облако Сбера, локальная модель не нужн
 python -m litagent web [--host АДРЕС] [--port N] [--no-browser] [--config файл]
 По умолчанию http://127.0.0.1:8765 (только этот компьютер), браузер открывается сам. Настройки — [web] в litagent.toml.
 Разделы: Поиск (ручной и авто-режим, лог задачи вживую, отмена, таблица результатов), Библиотека (PDF открываются в браузере),
-Запуски (отчёты runs/: запросы, ошибки, раунды плана LLM), Пресеты (запуск и удаление), Сайты (вкл/выкл своих сайтов),
+Запуски (отчёты runs/: запросы, ошибки, раунды плана LLM; список найденных статей с чекбоксами — выборочное скачивание, help download),
+Модули (каталог бесплатных инструментов для систематических обзоров: PRISMA-диаграмма, PICOS, конструктор запросов — help modules),
+Пресеты (запуск и удаление), Сайты (вкл/выкл своих сайтов),
 Конфиг (редактор litagent.toml: почта, ключи, LLM, скачивание; ошибки показываются под полями, файл создаётся при сохранении).
 Поиск запускается через тот же CLI, что и консоль — поведение одинаковое. Одна задача за раз.
 Безопасность: в конфиге лежат ключи — не выставляйте сервер в сеть (--host 0.0.0.0), если не понимаете, кто может подключиться."""),
+    "download": ("выборочное скачивание из запуска", """\
+python -m litagent download --run ID [--select 1,3,5-8 | --all] [--oa-only] [--pdf-only] [--supplements] [--workers N]
+Каждый запуск сохраняет ВСЕ найденные статьи в runs/<ID>/candidates.json (даже при --no-download) — скачивать можно позже и выборочно.
+  --run ID       идентификатор запуска из runs/ (например 20261122-120000; список — в «Запусках» веб-интерфейса)
+  --select N,M-K номера статей из списка: 1,3,5-8; без --select и --all в терминале агент покажет нумерованный список и спросит
+  --all          скачать весь список; --oa-only/--pdf-only/--supplements — как в manual (help pdf, help supp)
+Уже скачанные статьи пропускаются (index.json), статусы в candidates.json обновляются — список можно докачивать частями.
+В веб-интерфейсе: Запуски → откройте запуск → «Найденные статьи» → чекбоксы → «Скачать выбранные» (фоновая задача, лог вживую).
+Правила вежливости и легальности те же, что при обычном поиске (policies.json)."""),
+    "modules": ("модули-инструменты в веб-интерфейсе", """\
+Раздел «Модули» в python -m litagent web — каталог бесплатных браузерных инструментов для систематических обзоров
+(по образцу researchgold.org): карточки по категориям, поиск, страница каждого инструмента на /modules/<id>.
+Встроенные модули:
+  prisma_flow          генератор блок-схемы PRISMA 2020 (числа этапов → SVG/PNG для статьи)
+  picos_builder        конструктор критериев PICOS (вопрос обзора, включение/исключение)
+  search_builder       булев конструктор запросов: OR внутри блоков синонимов, AND между блоками; строки для PubMed и др.
+  prisma_scr_checklist интерактивный чеклист PRISMA-ScR для scoping-обзоров (20+2 пункта)
+Всё считается в браузере, ничего не отправляется на сервер. Свой модуль — папка litagent/modules/<id>/
+с manifest.json (id, title, description, category, features, icon) и index.html; появится в каталоге сам.
+Категории: prisma | search | quality | meta | protocol | other. API: GET /api/modules (каталог), /modules/<id> (страница)."""),
     "tags": ("авто-теги по ключевым словам", """\
 --auto-tags (litagent.toml: auto_tags = true) — каждой скачанной статье проставляются теги по её ключевым словам.
 Ключевые слова берутся из самих источников: keyword-поля EuropePMC и OpenAlex (topics/keywords/MeSH-major), категории arXiv,
@@ -149,7 +171,7 @@ def render(topic: str | None = None) -> str:
     if not topic:
         w = max(map(len, TOPICS))
         rows = "\n".join(f"  {k:<{w}}  {v[0]}" for k, v in TOPICS.items())
-        return f"Справка: python -m litagent help <тема>\n\n{rows}\n\nКоманды: manual, auto, check, notes, sites, clean, web, help (у каждой есть -h)."
+        return f"Справка: python -m litagent help <тема>\n\n{rows}\n\nКоманды: manual, auto, check, notes, sites, clean, download, web, help (у каждой есть -h)."
     t = topic.strip().lower()
     if t in TOPICS:
         return f"== {t}: {TOPICS[t][0]} ==\n{TOPICS[t][1]}"

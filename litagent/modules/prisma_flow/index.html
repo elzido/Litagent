@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор PRISMA-диаграммы — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);
+  border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);
+  background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.form{width:390px;min-width:320px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.preview{flex:1;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center}
+fieldset{border:1px solid var(--line);border-radius:9px;margin:0 0 14px;padding:10px 12px 12px}
+legend{padding:0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent2)}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.row label{flex:1;font-size:13px;color:var(--text)}
+.row input[type=number]{width:92px;padding:5px 8px;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;text-align:right}
+.row input:focus{outline:none;border-color:var(--accent)}
+.row .calc{width:92px;text-align:right;font-family:var(--mono);font-size:13px;color:var(--muted);
+  padding:5px 8px;background:var(--bg);border:1px dashed var(--line);border-radius:6px}
+.hint{font-size:11.5px;color:var(--muted);margin:2px 0 0}
+.warn{display:none;background:#33230f;border:1px solid var(--accent);color:var(--accent2);
+  border-radius:8px;padding:8px 11px;font-size:12.5px;margin-bottom:12px}
+.warn.show{display:block}
+.check{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}
+.check input{accent-color:var(--accent)}
+svg{max-width:100%;height:auto}
+@media(max-width:860px){main{flex-direction:column}.form{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Генератор PRISMA-диаграммы</h1>
+  <span class="sub">PRISMA 2020 · поток отбора исследований</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Загрузить пример</button>
+  <button class="sm" id="reset">Сбросить</button>
+  <button class="sm" id="svg">Скачать SVG</button>
+  <button class="primary sm" id="png">Скачать PNG</button>
+</header>
+<main>
+  <div class="form">
+    <div class="warn" id="warn"></div>
+    <fieldset>
+      <legend>Идентификация</legend>
+      <div class="row"><label>Найдено в базах и регистрах</label><input type="number" min="0" id="db_n"></div>
+      <div class="row"><label>Удалено до скрининга (дубли и пр.)</label><input type="number" min="0" id="db_removed"></div>
+      <div class="row"><label>Помечено как непригодные (автофильтры)</label><input type="number" min="0" id="db_ineligible"></div>
+      <div class="check"><input type="checkbox" id="other_on"><label for="other_on">Другие методы (сайты, организации, цитирование)</label></div>
+      <div class="row" id="other_row" style="display:none"><label>Найдено другими методами</label><input type="number" min="0" id="other_n"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Скрининг</legend>
+      <div class="row"><label>Записей после удаления дублей</label><span class="calc" id="c_screened">—</span></div>
+      <div class="row"><label>Исключено по заголовку/аннотации</label><input type="number" min="0" id="screen_excl"></div>
+      <div class="row"><label>Отчётов запрошено к получению</label><span class="calc" id="c_sought">—</span></div>
+      <div class="row"><label>Отчётов не получено</label><input type="number" min="0" id="not_retrieved"></div>
+      <div class="row"><label>Отчётов оценено по полному тексту</label><span class="calc" id="c_assessed">—</span></div>
+      <div class="row"><label>Исключено после полного текста</label><input type="number" min="0" id="ft_excl"></div>
+      <div class="hint">Причины исключений перечислите в тексте статьи (например: не та популяция — 12, не тот исход — 7).</div>
+    </fieldset>
+    <fieldset>
+      <legend>Включение</legend>
+      <div class="row"><label>Исследований включено в обзор</label><span class="calc" id="c_included">—</span></div>
+      <div class="check"><input type="checkbox" id="meta_on"><label for="meta_on">Показывать отдельный блок мета-анализа</label></div>
+      <div id="meta_rows" style="display:none">
+        <div class="row"><label>Исследований в мета-анализе</label><input type="number" min="0" id="meta_n"></div>
+        <div class="row"><label>Исключено из мета-анализа</label><span class="calc" id="c_meta_excl">—</span></div>
+      </div>
+      <div class="check"><input type="checkbox" id="prev_on"><label for="prev_on">Учитывать предыдущие версии обзора (обновление)</label></div>
+      <div id="prev_rows" style="display:none">
+        <div class="row"><label>Исследований из предыдущих версий</label><input type="number" min="0" id="prev_n"></div>
+        <div class="row"><label>Отчётов по ним</label><input type="number" min="0" id="prev_reports"></div>
+        <div class="row"><label>Всего исследований в обзоре</label><span class="calc" id="c_total">—</span></div>
+      </div>
+    </fieldset>
+    <p class="hint">Всё считается локально в браузере; введённые числа сохраняются между визитами.
+    Шаблон соответствует PRISMA 2020 (Page MJ et al., BMJ 2021;372:n71).</p>
+  </div>
+  <div class="preview" id="preview"></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const IDS=['db_n','db_removed','db_ineligible','other_n','screen_excl','not_retrieved','ft_excl','meta_n','prev_n','prev_reports'];
+const CHK=['other_on','meta_on','prev_on'];
+const LS='litagent_module_prisma_flow';
+const DEF={db_n:0,db_removed:0,db_ineligible:0,other_n:0,screen_excl:0,not_retrieved:0,ft_excl:0,meta_n:0,prev_n:0,prev_reports:0,
+  other_on:false,meta_on:false,prev_on:false};
+const EXAMPLE={db_n:1240,db_removed:310,db_ineligible:45,other_n:28,screen_excl:713,not_retrieved:22,ft_excl:121,
+  meta_n:42,prev_n:0,prev_reports:0,other_on:true,meta_on:true,prev_on:false};
+
+function state(){
+  const s={};
+  IDS.forEach(id=>s[id]=Math.max(0,parseInt($('#'+id).value)||0));
+  CHK.forEach(id=>s[id]=$('#'+id).checked);
+  return s;
+}
+function fill(s){IDS.forEach(id=>$('#'+id).value=s[id]||0);CHK.forEach(id=>$('#'+id).checked=!!s[id]);}
+function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&typeof s==='object')return Object.assign({},DEF,s);}catch(e){}return Object.assign({},DEF);}
+
+/* ---- расчёт производных значений и проверки ---- */
+function calc(s){
+  const screened=Math.max(0,s.db_n-s.db_removed-s.db_ineligible);
+  const sought=Math.max(0,screened-s.screen_excl);
+  const assessed=Math.max(0,sought-s.not_retrieved);
+  const included=Math.max(0,assessed-s.ft_excl);
+  const metaExcl=Math.max(0,included-s.meta_n);
+  const total=included+(s.prev_on?s.prev_n:0);
+  const warn=[];
+  if(s.db_removed+s.db_ineligible>s.db_n)warn.push('Удалено до скрининга больше, чем найдено в базах.');
+  if(s.screen_excl>screened)warn.push('Исключено на скрининге больше, чем прошло скрининг.');
+  if(s.not_retrieved>sought)warn.push('Не получено больше отчётов, чем запрошено.');
+  if(s.ft_excl>assessed)warn.push('Исключено по полному тексту больше, чем оценено.');
+  if(s.meta_on&&s.meta_n>included)warn.push('В мета-анализе больше исследований, чем включено в обзор.');
+  return {screened,sought,assessed,included,metaExcl,total,warn};
+}
+
+/* ---- SVG ---- */
+const INK='#20242b', MUT='#5a6272', BOX='#ffffff', LINE='#c9ced8', HEAD='#f2f4f8';
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function box(x,y,w,h,lines,fill){
+  const lh=17,pad=10;let t='';
+  lines.forEach((ln,i)=>{
+    const bold=i===0;
+    t+=`<text x="${x+w/2}" y="${y+pad+12+i*lh}" text-anchor="middle" font-size="12.5" font-weight="${bold?700:400}" fill="${bold?INK:MUT}">${esc(ln)}</text>`;
+  });
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill||BOX}" stroke="${LINE}" stroke-width="1.2"/>`+t;
+}
+function arrow(x1,y1,x2,y2,label){
+  let s=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="1.4" marker-end="url(#ah)"/>`;
+  if(label)s+=`<text x="${(x1+x2)/2+6}" y="${(y1+y2)/2}" font-size="11" fill="${MUT}">${esc(label)}</text>`;
+  return s;
+}
+function elbow(x1,y1,x2,y2){
+  const my=(y1+y2)/2;
+  return `<path d="M ${x1} ${y1} L ${x1} ${my} L ${x2} ${my} L ${x2} ${y2}" fill="none" stroke="${INK}" stroke-width="1.4" marker-end="url(#ah)"/>`;
+}
+function render(s){
+  const c=calc(s);
+  const W=1000,pad=24;
+  const stageW=64,labelX=pad+16;
+  const x1=pad+stageW+26,w1=330,gap=56,x2=x1+w1+gap,w2=330;
+  let y=54,parts=[],arrows=[];
+  const B=(x,h,lines,fill)=>{const b=box(x,y,w1===0?330:(x===x1?w1:w2),h,lines,fill);return b;};
+
+  // --- идентификация
+  const idLines=[`Записи из баз данных и регистров`,`(n = ${s.db_n})`];
+  const idH=52;
+  parts.push(box(x1,y,w1,idH,idLines));
+  const removedH=68;
+  const removedY=y+idH+42;
+  parts.push(box(x2,removedY,w2,removedH,[`Удалено до скрининга:`,`дубли (n = ${s.db_removed}),`,`помечено непригодными (n = ${s.db_ineligible})`]));
+  arrows.push(arrow(x1+w1,y+idH/2,x2,y+idH/2+14>removedY+removedH/2?removedY+removedH/2:y+idH/2));
+  let leftBottom=y+idH;
+  if(s.other_on){
+    const otherY=Math.max(removedY+removedH+34,y+idH+96);
+    parts.push(box(x1,otherY,w1,52,[`Записи из других методов`,`(n = ${s.other_n})`]));
+    arrows.push(arrow(x1+w1/2,leftBottom,x1+w1/2,otherY));
+    leftBottom=otherY+52;
+  }
+  const idEnd=Math.max(leftBottom,removedY+removedH);
+  const screenStageY=y;
+  const screenStageH=idEnd-y+16;
+
+  // --- скрининг
+  y=idEnd+46;
+  const scY=y;
+  parts.push(box(x1,y,w1,52,[`Записи, прошедшие скрининг`,`(n = ${c.screened})`]));
+  arrows.push(elbow(x1+w1/2,leftBottom,x1+w1/2,y));
+  if(s.other_on)arrows.push(arrow(x1+w1+2,y+26,x2-2,scY+26,''));
+  const exY=y+94;
+  parts.push(box(x2,exY,w2,52,[`Записи исключены`,`(n = ${s.screen_excl})`]));
+  arrows.push(arrow(x1+w1,y+26,x2,y+26));
+  y+=94;
+  const soughtY=y;
+  parts.push(box(x1,y,w1,52,[`Отчёты запрошены к получению`,`(n = ${c.sought})`]));
+  arrows.push(arrow(x1+w1/2,soughtY-42,x1+w1/2,soughtY));
+  const nrY=y+94;
+  parts.push(box(x2,nrY,w2,52,[`Отчёты не получены`,`(n = ${s.not_retrieved})`]));
+  arrows.push(arrow(x1+w1,y+26,x2,y+26));
+  y+=94;
+  const asY=y;
+  parts.push(box(x1,y,w1,52,[`Отчёты оценены по полному тексту`,`(n = ${c.assessed})`]));
+  arrows.push(arrow(x1+w1/2,nrY-42,x1+w1/2,asY));
+  const ftY=y+94;
+  const ftH=68;
+  parts.push(box(x2,ftY,w2,ftH,[`Отчёты исключены (n = ${s.ft_excl}):`,`причины укажите в тексте статьи`,`(не та популяция, исход, дизайн…)`]));
+  arrows.push(arrow(x1+w1,y+26,x2,y+26));
+  const screenEnd=Math.max(asY+52,ftY+ftH);
+  const screeningStageY=scY-14, screeningStageH=screenEnd-screeningStageY+16;
+
+  // --- включение
+  y=screenEnd+46;
+  const incY=y;
+  const incH=s.prev_on?68:52;
+  const incLines=[`Исследования включены в обзор`,`(n = ${c.included} исследований)`];
+  if(s.prev_on)incLines.push(`+ предыдущие версии: n = ${s.prev_n} (отчётов: ${s.prev_reports})`);
+  parts.push(box(x1,y,w1,incH,incLines));
+  arrows.push(arrow(x1+w1/2,asY+52,x1+w1/2,incY));
+  let incEnd=incY+incH;
+  if(s.meta_on){
+    const mY=Math.max(y,incY);
+    const mH=68;
+    parts.push(box(x2,mY,w2,mH,[`Исследования в мета-анализе`,`(n = ${s.meta_n})`,`исключено: n = ${c.metaExcl}`]));
+    arrows.push(arrow(x1+w1,incY+incH/2,x2,mY+mH/2));
+    incEnd=Math.max(incEnd,mY+mH);
+  }
+  if(s.prev_on){
+    y=incEnd+34;
+    parts.push(box(x1,y,w1,52,[`Всего исследований в обзоре`,`(n = ${c.total})`]));
+    arrows.push(arrow(x1+w1/2,incEnd,x1+w1/2,y));
+    incEnd=y+52;
+  }
+  const inclStageY=incY-14, inclStageH=incEnd-inclStageY+16;
+  const H=incEnd+40;
+
+  const stage=(yy,hh,text)=>`<rect x="${pad}" y="${yy}" width="${stageW}" height="${hh}" rx="6" fill="${HEAD}" stroke="${LINE}"/>`+
+    `<text transform="translate(${labelX+14} ${yy+hh/2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">${esc(text)}</text>`;
+  const head=`<text x="${pad}" y="32" font-size="15" font-weight="700" fill="${INK}">PRISMA 2020 — поток отбора исследований</text>`;
+  return `<svg id="flowsvg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">`+
+    `<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="${INK}"/></marker></defs>`+
+    `<rect width="${W}" height="${H}" fill="#ffffff"/>`+head+
+    stage(screenStageY,screenStageH,'Идентификация')+stage(screeningStageY,screeningStageH,'Скрининг')+stage(inclStageY,inclStageH,'Включение')+
+    arrows.join('')+parts.join('')+'</svg>';
+}
+
+/* ---- UI ---- */
+function refresh(){
+  const s=state(),c=calc(s);
+  $('#c_screened').textContent=c.screened;
+  $('#c_sought').textContent=c.sought;
+  $('#c_assessed').textContent=c.assessed;
+  $('#c_included').textContent=c.included;
+  $('#c_meta_excl').textContent=c.metaExcl;
+  $('#c_total').textContent=c.total;
+  $('#other_row').style.display=s.other_on?'':'none';
+  $('#meta_rows').style.display=s.meta_on?'':'none';
+  $('#prev_rows').style.display=s.prev_on?'':'none';
+  const w=$('#warn');
+  w.classList.toggle('show',c.warn.length>0);
+  w.innerHTML=c.warn.map(esc).join('<br>');
+  $('#preview').innerHTML=render(s);
+  try{localStorage.setItem(LS,JSON.stringify(s));}catch(e){}
+}
+function download(name,blob){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#svg').onclick=()=>download('prisma-2020-flow.svg',new Blob([render(state())],{type:'image/svg+xml'}));
+$('#png').onclick=()=>{
+  const svg=render(state());
+  const img=new Image();
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  img.onload=()=>{
+    const scale=2;
+    const cv=document.createElement('canvas');
+    cv.width=img.width*scale;cv.height=img.height*scale;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    cv.toBlob(b=>download('prisma-2020-flow.png',b),'image/png');
+  };
+  img.onerror=()=>alert('Не удалось отрисовать PNG — скачайте SVG.');
+  img.src=url;
+};
+$('#example').onclick=()=>{fill(EXAMPLE);refresh();};
+$('#reset').onclick=()=>{fill(DEF);refresh();};
+IDS.concat(CHK).forEach(id=>$('#'+id).addEventListener('input',refresh));
+fill(load());refresh();
+</script>
+</body>
+</html>

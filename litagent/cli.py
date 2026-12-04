@@ -6,6 +6,7 @@ import dataclasses
 import copy
 import json
 import os
+import re
 import shlex
 import sys
 import time
@@ -17,7 +18,7 @@ from .customsites import DEFAULT_FILE, CustomSource, SiteRegistry
 from .helptext import render as render_help
 from .http import PoliteClient
 from .llm import GIGACHAT_SCOPES, LLM, gigachat_key
-from .models import SearchSpec, parse_topic
+from .models import Record, SearchSpec, parse_topic
 from .notes import Notes
 from .remote import fetch_text, is_url, parse_sites, pick, sanitize
 from . import presets
@@ -280,6 +281,9 @@ def _finish_and_report(agent: Agent, mode: str, specs, records, args, cfg, extra
             records = keep
     run_dir = agent.finish(mode, specs, records, {"downloads": counts, **extra})
     log(f"Библиотека: {agent.lib.root}  |  отчёт запуска: {run_dir}")
+    if records and args.no_download:
+        log(f"Список сохранён. Скачать выбранные статьи: python -m litagent download --run {agent.run_id} "
+            f"(или отметьте нужные в веб-интерфейсе: python -m litagent web)")
     return 0
 
 
@@ -353,6 +357,7 @@ def cmd_manual(a) -> int:
     log(f"Ручной режим: {len(specs)} запрос(ов), источники: {', '.join(names)}, лимит {limit}/источник")
     try:
         records = agent.search(specs, names, limit)
+        agent.track_found(records)                               # candidates.json — даже если скачивание прервут
     except KeyboardInterrupt:
         agent.write_partial_report("manual", specs, [])          # параметры и запросы сохранятся даже при Ctrl+C на поиске
         raise
@@ -433,6 +438,7 @@ def cmd_auto(a) -> int:
     except KeyboardInterrupt:
         agent.write_partial_report("auto", [], [])
         raise
+    agent.track_found(records)                                   # кандидаты до фильтра LLM — все найденные статьи
     agent.update_run({"specs": [dataclasses.asdict(s) for s in specs], "rounds": plan_log,
                       "topics": [s.label for s in specs if s.label] or [s.describe() for s in specs]})
     if llm and (a.llm_filter or au.get("llm_filter")) and records:
@@ -794,6 +800,104 @@ def cmd_clean(a) -> int:
     return 1 if res["errors"] else 0
 
 
+# ------------------------------------------------------------------ выборочное скачивание из запуска
+def parse_selection(answer: str, n: int) -> tuple[list[int], list[str]]:
+    """Разбор выбора статей: пусто/«все» — все; «нет»/0 — ничего; иначе номера (1,3) и диапазоны (2-4).
+    -> (индексы 0-based по возрастанию, нераспознанные токены)."""
+    a = answer.strip().lower()
+    if a in ("", "все", "всё", "all", "*"):
+        return list(range(n)), []
+    if a in ("нет", "0", "none", "-"):
+        return [], []
+    idx, bad = set(), []
+    for tok in re.split(r"[,\s;]+", a):
+        if not tok:
+            continue
+        m = re.fullmatch(r"(\d+)-(\d+)", tok)
+        nums = range(int(m.group(1)), int(m.group(2)) + 1) if m else ([int(tok)] if tok.isdigit() else None)
+        if nums is None:
+            bad.append(tok)
+            continue
+        for x in nums:
+            (idx.add(x - 1) if 1 <= x <= n else bad.append(str(x)))
+    return sorted(idx), bad
+
+
+def load_run_candidates(root: Path, run_id: str) -> list[dict]:
+    """candidates.json запуска: полный список найденных статей, включая не скачанные."""
+    if not re.fullmatch(r"\d{8}-\d{6}", run_id or ""):
+        raise SystemExit(f"Неверный идентификатор запуска: {run_id!r} (ожидается вид 20261122-120000).")
+    d = root / "runs" / run_id
+    f = d / "candidates.json"
+    if not f.exists():
+        raise SystemExit(f"У запуска {run_id} нет candidates.json (создаётся новыми версиями litagent при поиске). "
+                         f"Повторите поиск, чтобы получить список для выборочного скачивания.")
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise SystemExit(f"candidates.json запуска {run_id} повреждён: {e}") from None
+    if not isinstance(data, list):
+        raise SystemExit(f"candidates.json запуска {run_id}: ожидался список записей.")
+    return data
+
+
+def cmd_download(a) -> int:
+    cfg = load_config(a.config)
+    if a.out:
+        cfg["out"] = a.out
+    if a.workers:
+        cfg["download_workers"] = max(1, a.workers)
+    root = Path(cfg["out"])
+    entries = load_run_candidates(root, a.run)
+    records = [Record.from_dict(e) for e in entries]
+    if not records:
+        log(f"В запуске {a.run} нет найденных статей.")
+        return 0
+    if a.all:
+        chosen = list(range(len(records)))
+    elif a.select:
+        chosen, bad = parse_selection(a.select, len(records))
+        if bad:
+            raise SystemExit(f"Не понял номера: {', '.join(bad)} (всего статей: {len(records)}).")
+    else:                                                     # интерактивный выбор из списка
+        if not sys.stdin.isatty():
+            raise SystemExit("Нужен выбор: --select 1,3,5-8 или --all (интерактивный список доступен только в терминале).")
+        log(f"Запуск {a.run}: найдено {len(records)} статей. Какие скачать?")
+        for i, r in enumerate(records, 1):
+            oa = {True: "OA", False: "--", None: "? "}[r.is_oa]
+            have = " [уже скачана]" if r.status in ("pdf", "xml", "exists") else ""
+            log(f"  {i:>3}. {oa} [{','.join(r.sources)}] {r.short()}{have}")
+        while True:
+            try:
+                ans = ask("Номера через запятую (2-4 — диапазон), «все» или «нет»: ")
+            except EOFError:
+                raise SystemExit("Отменено.") from None
+            chosen, bad = parse_selection(ans, len(records))
+            if bad:
+                log(f"  Не понял: {', '.join(bad)}. Повторите.")
+                continue
+            break
+    if not chosen:
+        log("Ничего не выбрано — ничего не скачиваю.")
+        return 0
+    picked = [records[i] for i in chosen]
+    if not need_email(cfg):
+        return 2
+    agent = Agent(cfg, log)
+    log(f"\nСкачиваю выбранные статьи ({len(picked)} из {len(records)}), только легальные OA-копии:")
+    counts = agent.download(picked, 0, a.oa_only, a.pdf_only, a.supplements or bool(cfg.get("supplements")))
+    log(f"\nИтог: {counts}")
+    # обновляем статусы в отчёте запуска: список остаётся актуальным для повторного выбора
+    for i in chosen:
+        entries[i]["status"] = records[i].status
+        entries[i]["file"] = records[i].file
+    (root / "runs" / a.run / "candidates.json").write_text(
+        json.dumps(entries, ensure_ascii=False, indent=1), encoding="utf-8")
+    agent.lib.save()
+    log(f"Библиотека: {agent.lib.root}  |  отчёт запуска: {root / 'runs' / a.run}")
+    return 0
+
+
 def cmd_web(a) -> int:
     from .web import serve
     cfg = load_config(a.config)
@@ -875,6 +979,17 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--presets-file", help="файл пресетов (по умолчанию ./presets.json)")
     pr.add_argument("-y", "--yes", action="store_true", help="remove: без подтверждения")
     pr.set_defaults(fn=cmd_preset)
+    dw = sub.add_parser("download", help="выборочно скачать статьи из списка найденных (--no-download или любой запуск)")
+    dw.add_argument("--run", required=True, metavar="ID", help="идентификатор запуска из runs/ (например 20261122-120000)")
+    dw.add_argument("--select", metavar="N,M-K", help="номера статей из списка: 1,3,5-8 (без --select и --all — интерактивный выбор)")
+    dw.add_argument("--all", action="store_true", help="скачать все статьи списка без вопросов")
+    dw.add_argument("--oa-only", action="store_true", help="пропускать статьи без открытого доступа")
+    dw.add_argument("--pdf-only", action="store_true", help="брать только статьи с реально доступным PDF")
+    dw.add_argument("--supplements", action="store_true", help="вместе со статьёй качать доп. материалы")
+    dw.add_argument("--workers", type=int, help="параллельных скачиваний (по умолчанию из конфига)")
+    dw.add_argument("--config", help="путь к litagent.toml (по умолчанию ./litagent.toml)")
+    dw.add_argument("--out", help="папка библиотеки (pdf/, xml/, index.json, runs/)")
+    dw.set_defaults(fn=cmd_download)
     og = sub.add_parser("organize", help="разложить уже скачанные файлы по папкам источников (pdf/<источник>/)")
     og.add_argument("--config", help="путь к litagent.toml (по умолчанию ./litagent.toml)")
     og.add_argument("--out", help="папка библиотеки")

@@ -332,6 +332,29 @@ details.adv summary:hover{color:var(--text)}
 #lib-tags .tchip{font-size:12px;padding:4px 11px;white-space:nowrap;flex:none}
 #lib-tags .tchip .cnt{opacity:.6;margin-left:5px;font-size:10.5px}
 #lib-tags .tag-add-btn{white-space:nowrap;flex:none}
+/* ---------- каталог модулей ---------- */
+.mod-cards .card{height:auto;overflow:visible;display:flex;flex-direction:column}
+.mod-cards .card .ct{font-size:15px;-webkit-line-clamp:unset;display:block}
+.mod-cards .card .cm{-webkit-line-clamp:unset;white-space:normal;margin-bottom:10px;line-height:1.55}
+.mod-head{display:flex;align-items:center;gap:11px;margin-bottom:9px}
+.mod-ico{width:38px;height:38px;flex:none;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(226,176,74,.35);
+  display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.mod-cat{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.mod-feats{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.mod-feats .st{font-size:11px}
+/* ---------- выборочное скачивание ---------- */
+.pick-note{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.pick-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pick-tools .hint{margin:0}
+table.pick td{vertical-align:top}
+table.pick tr.picked{background:var(--accent-soft)}
+.pick-check{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;margin-top:2px}
+.pick-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:12px 14px;
+  background:var(--bg2);border:1px solid rgba(226,176,74,.4);border-radius:10px}
+.pick-bar .sc{font-weight:600;font-size:13.5px;white-space:nowrap}
+.pick-opts{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.pick-opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.pick-opts input{accent-color:var(--accent)}
 .site-err{background:var(--bad-bg);border:1px solid rgba(224,133,133,.35);border-radius:10px;padding:10px 15px;
   font-size:13px;color:var(--bad);margin-bottom:14px}
 .site-err ul{margin:4px 0 0;padding-left:18px}
@@ -382,6 +405,7 @@ code.cli{display:block;background:var(--bg0);border:1px solid var(--line);border
       <button data-page="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="nl">Поиск</span></button>
       <button data-page="library"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V4H6.5A2.5 2.5 0 004 6.5v13z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/></svg><span class="nl">Библиотека</span></button>
       <button data-page="runs"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span class="nl">Запуски</span></button>
+      <button data-page="modules"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="nl">Модули</span></button>
       <button data-page="presets"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4.5L6 21V3z"/></svg><span class="nl">Пресеты</span></button>
       <button data-page="sites"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9z"/></svg><span class="nl">Сайты</span></button>
       <button data-page="config"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/></svg><span class="nl">Конфиг</span></button>
@@ -395,8 +419,13 @@ code.cli{display:block;background:var(--bg0);border:1px solid var(--line);border
   <main id="main">
     <!-- ================= ПОИСК ================= -->
     <section class="page" id="page-search">
-      <header><h1>Поиск</h1><p class="sub">Ручной режим — запросы задаёте вы. Авто — цель на естественном языке, план строит LLM.</p></header>
+      <header><h1>Поиск</h1><p class="sub">Три шага: задайте запрос → агент найдёт статьи в научных базах → отметьте нужные и скачайте только их.
+        Ручной режим — запросы задаёте вы. Авто — цель на естественном языке, план строит LLM.</p></header>
       <div id="search-warn"></div>
+      <div id="picos-note" class="probe-out" style="display:none;margin-top:0">
+        <b style="color:var(--teal)">Запрос из модуля</b> — он записан в поле «Темы» ниже. Проверьте его и запустите поиск.
+        <button class="btn small ghost" id="picos-note-close" style="float:right">Понятно</button>
+      </div>
       <div class="seg" id="mode-seg"><div class="pill"></div>
         <button data-mode="manual" class="active">Ручной</button><button data-mode="auto">Авто (LLM)</button>
       </div>
@@ -436,7 +465,7 @@ code.cli{display:block;background:var(--bg0);border:1px solid var(--line);border
             <button class="tchip" data-flag="supplements" title="Скачать также доп. материалы (приложения, данные, медиа) в supp/">доп. материалы</button>
             <button class="tchip" data-flag="auto_tags" title="Проставить скачанным статьям теги по их ключевым словам">авто-теги</button>
             <button class="tchip" data-flag="unlimited" title="Скачать все найденные статьи без потолка (как --max-downloads 0)">скачать всё (без лимита)</button>
-            <button class="tchip" data-flag="no_download">только найти</button>
+            <button class="tchip" data-flag="no_download" title="Ничего не скачивать сразу: агент покажет список найденных статей, вы отметите нужные галочками и скачаете только их">только найти (выбор вручную)</button>
             <button class="tchip" data-flag="no_pmc">без PMC</button>
             <button class="tchip" data-flag="flat">без папок источников</button>
             <button class="tchip" data-flag="dry_run">dry-run (без сети)</button>
@@ -486,7 +515,7 @@ code.cli{display:block;background:var(--bg0);border:1px solid var(--line);border
             <button class="tchip" data-flag="supplements" title="Скачать также доп. материалы (приложения, данные, медиа) в supp/">доп. материалы</button>
             <button class="tchip" data-flag="auto_tags" title="Проставить скачанным статьям теги по их ключевым словам">авто-теги</button>
             <button class="tchip" data-flag="unlimited" title="Скачать все найденные статьи без потолка (как --max-downloads 0)">скачать всё (без лимита)</button>
-            <button class="tchip" data-flag="no_download">только найти</button>
+            <button class="tchip" data-flag="no_download" title="Ничего не скачивать сразу: агент покажет список найденных статей, вы отметите нужные галочками и скачаете только их">только найти (выбор вручную)</button>
             <button class="tchip" data-flag="llm_filter">фильтр релевантности LLM</button>
             <button class="tchip" data-flag="no_llm">без LLM (эвристика)</button>
             <button class="tchip" data-flag="dry_run">dry-run (план без поиска)</button>
@@ -562,6 +591,34 @@ code.cli{display:block;background:var(--bg0);border:1px solid var(--line);border
           <button class="btn small danger" id="run-delete">Удалить этот запуск</button>
         </div>
         <div id="run-body" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- ================= МОДУЛИ ================= -->
+    <section class="page" id="page-modules">
+      <div id="modules-catalog">
+        <header><h1>Модули</h1><p class="sub">Инструменты исследователя: PRISMA-диаграммы, критерии PICOS, поисковые запросы, чеклисты.
+          Работают прямо в браузере, ничего не отправляют на сервер — данные остаются на вашем компьютере.</p></header>
+        <div class="chips" id="mod-cats" style="margin-bottom:14px"></div>
+        <div class="toolbar">
+          <input type="text" id="mod-q" placeholder="Найти модуль: prisma, picos, запрос…">
+          <span class="hint" id="mod-count" style="margin:0"></span>
+        </div>
+        <div class="cards mod-cards" id="mod-list"></div>
+        <details class="adv" style="margin-top:18px"><summary>Как добавить свой модуль</summary>
+          <p class="hint" style="margin-top:10px">Модуль — это папка внутри <code style="font-family:var(--mono)">litagent/modules/</code>
+            с двумя файлами: <code style="font-family:var(--mono)">manifest.json</code> (id, title, description, category, features)
+            и <code style="font-family:var(--mono)">index.html</code> (сам инструмент: HTML+CSS+JS без внешних зависимостей).
+            Положите папку рядом с существующими — каталог подхватит её сам, перезапуск сервера не нужен.</p>
+        </details>
+      </div>
+      <div id="module-view" style="display:none">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <button class="btn small ghost" id="mod-back">← Каталог модулей</button>
+          <span class="hint" id="mod-view-title" style="margin:0"></span>
+          <a class="btn small ghost" id="mod-newtab" href="#" target="_blank" rel="noopener" style="margin-left:auto">Открыть в новой вкладке ↗</a>
+        </div>
+        <iframe id="mod-frame" title="Модуль" style="width:100%;height:calc(100vh - 140px);min-height:520px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg1)"></iframe>
       </div>
     </section>
 
@@ -816,7 +873,7 @@ code.cli{display:block;background:var(--bg0);border:1px solid var(--line);border
 
 <script>
 "use strict";
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const $=(s,root)=>(root||document).querySelector(s), $$=(s,root)=>[...(root||document).querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let S=null, CFG=null, curJob=null, jobSince=0, jobTimer=null, jobStart=null;
 let libData=null, libShown=60, libSel=new Set(), libTagSel=new Set(), tagInputPk=null, libOpen=new Set(), libTagsOpen=false, tagOpen=new Set();
@@ -844,16 +901,18 @@ const fileHref=f=>"/files/"+String(f).split("/").map(encodeURIComponent).join("/
 const TRASH_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
 
 /* ---------- навигация ---------- */
-const loaders={search:loadSearch,library:loadLibrary,runs:loadRuns,presets:loadPresets,sites:loadSites,config:loadConfig};
-function showPage(name){
+const loaders={search:loadSearch,library:loadLibrary,runs:loadRuns,modules:loadModules,presets:loadPresets,sites:loadSites,config:loadConfig};
+function showPage(name,arg){
   if(!loaders[name])name="search";
   $$(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
   $$("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
-  if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);
-  loaders[name]().catch(e=>toast(e.message,"bad"));
+  const hash="#"+name+(arg?"/"+arg:"");
+  if(location.hash!==hash)history.replaceState(null,"",hash);
+  loaders[name](arg).catch(e=>toast(e.message,"bad"));
 }
+function routeHash(){const[name,arg]=location.hash.slice(1).split("/");showPage(name,arg);}
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)showPage(b.dataset.page);});
-window.addEventListener("hashchange",()=>showPage(location.hash.slice(1)));
+window.addEventListener("hashchange",routeHash);
 
 /* ---------- общее состояние ---------- */
 async function refreshState(){S=await api("/api/state");renderSidebar();}
@@ -920,8 +979,17 @@ async function loadSearch(){
   sel.innerHTML='<option value="">— без пресета —</option>'+S.presets.map(p=>`<option value="${esc(p.name)}">${esc(p.name)}${p.description?" — "+esc(p.description):""}</option>`).join("");
   sel.value=cur;
   $("#a-notes").textContent="Заметки для модели: "+((CFG&&CFG.cfg.auto.notes)||[]).join(", ")+" (меняются в конфиге).";
+  let pq=null;
+  try{pq=localStorage.getItem("litagent_picos_query");if(pq)localStorage.removeItem("litagent_picos_query");}catch(e){}
+  if(pq){
+    if(mode!=="manual")$('#mode-seg button[data-mode="manual"]').click();
+    $("#m-topics").value=pq;
+    $("#picos-note").style.display="";
+    $("#m-topics").scrollIntoView({behavior:"smooth",block:"center"});
+  }
   if(S.job&&S.job.state==="running"&&curJob!==S.job.id)attachJob(S.job.id);
 }
+$("#picos-note-close").onclick=()=>{$("#picos-note").style.display="none";};
 function manualPayload(){
   const raw={};for(const ln of lines("#m-raw")){const i=ln.indexOf("=");if(i>0)raw[ln.slice(0,i).trim()]=ln.slice(i+1).trim();}
   return {mode:"manual",topics:lines("#m-topics"),preset:$("#m-preset").value,
@@ -1004,6 +1072,7 @@ $("#btn-cancel").onclick=async()=>{
 };
 function renderJobResult(run){
   const m=run.meta,d=m.downloads||{};
+  const cands=run.candidates||[];
   let html='<div class="stat-chips" style="margin-top:16px">';
   html+=`<div class="stat"><b>${m.total_unique??0}</b>уникальных записей</div>`;
   if(m.downloads){
@@ -1014,8 +1083,15 @@ function renderJobResult(run){
   }
   if(m.target)html+=`<div class="stat"><b>${m.target.reached} из ${m.target.requested}</b>цель по PDF</div>`;
   html+=`</div><div class="launch" style="margin-bottom:12px"><a class="btn small" href="#runs" onclick="openRun('${esc(run.id)}');return false">Открыть полный отчёт</a></div>`;
-  html+=resultsTable(run.results);
+  if(cands.length){
+    const untouched=cands.every(c=>!c.status);
+    html+=untouched
+      ?'<h3 style="margin:18px 0 8px">Шаг 3 — выберите статьи для скачивания</h3>'
+      :'<h3 style="margin:18px 0 8px">Все найденные статьи</h3>';
+    html+=pickPanel(run.id,cands);
+  }else html+=resultsTable(run.results);
   $("#job-result").innerHTML=html;
+  if(cands.length)bindPickPanel($("#job-result"),run.id,cands);
 }
 /* ---------- таблица результатов (общая с запусками) ---------- */
 function statusBadge(st){
@@ -1042,6 +1118,89 @@ function resultsTable(rows){
       <td>${r.file?`<a href="${fileHref(r.file)}" target="_blank" rel="noopener">открыть</a>`:""}</td></tr>`;
   });
   return h+"</tbody></table></div>";
+}
+/* ---------- выборочное скачивание из списка найденных (candidates.json) ---------- */
+function candAvail(c){return c.is_oa===true||(c.pdf_urls&&c.pdf_urls.length)||c.pmcid||c.xml_url;}
+function candAuthors(c){
+  const a=c.authors;
+  if(Array.isArray(a))return a.slice(0,3).join(", ")+(a.length>3?" и др.":"");
+  return String(a||"");
+}
+function pickPanel(runId,cands){
+  let h=`<p class="pick-note">Найдено ${cands.length} статей — агент ничего не скачал сам.
+    Отметьте галочками нужные и нажмите «Скачать выбранное»: файлы попадут в библиотеку.
+    «PDF возможен» — у статьи есть открытая копия или ссылка на PDF; у остальных скачивание может не удаться.</p>
+    <div class="pick-tools">
+      <input type="text" class="pick-q" placeholder="Фильтр: название, автор, DOI…" style="width:min(300px,100%)">
+      <button class="btn small pick-all">Отметить все</button>
+      <button class="btn small pick-oa">Только с PDF</button>
+      <button class="btn small ghost pick-none">Снять отметки</button>
+      <span class="hint pick-count"></span>
+    </div>
+    <div class="tbl-wrap"><table class="pick"><thead><tr>
+      <th style="width:34px"></th><th>№</th><th>Статус</th><th>Год</th><th>Статья</th><th>Источники</th><th>Оценка</th><th>PDF</th>
+    </tr></thead><tbody>`;
+  cands.forEach((c,i)=>{
+    const n=i+1;
+    const srcs=(Array.isArray(c.sources)?c.sources:String(c.sources||"").split(",")).filter(Boolean)
+      .map(s=>`<span class="src-tag">${esc(s)}</span>`).join("");
+    const links=[];
+    if(c.doi)links.push(`<a href="https://doi.org/${esc(c.doi)}" target="_blank" rel="noopener">DOI</a>`);
+    if(c.url)links.push(`<a href="${esc(c.url)}" target="_blank" rel="noopener">↗</a>`);
+    const search=(c.title+" "+candAuthors(c)+" "+(c.doi||"")).toLowerCase();
+    h+=`<tr data-n="${n}" data-search="${esc(search)}" data-avail="${candAvail(c)?1:0}">
+      <td><input type="checkbox" class="pick-check" aria-label="Выбрать статью ${n}"></td>
+      <td class="num">${n}</td><td>${statusBadge(c.status)}</td><td class="num">${esc(c.year||"")}</td>
+      <td><div class="rt">${esc(c.title)}</div><div class="ra">${esc(candAuthors(c))}${links.length?" · "+links.join(" "):""}</div></td>
+      <td>${srcs}</td><td class="num">${c.score?esc(Number(c.score).toFixed(0)):""}</td>
+      <td>${candAvail(c)?'<span class="st ok" title="Открытая копия или ссылка на PDF известна">возможен</span>':'<span class="st mute" title="Открытая копия не найдена — скачивание может не удаться">?</span>'}</td></tr>`;
+  });
+  h+=`</tbody></table></div>
+    <div class="pick-bar">
+      <span class="sc pick-count">Выбрано: 0</span>
+      <span class="pick-opts">
+        <label title="Пропускать статьи без открытой копии"><input type="checkbox" class="pick-oa-only">только OA</label>
+        <label title="Брать только статьи, у которых реально скачался PDF"><input type="checkbox" class="pick-pdf-only">строго PDF</label>
+        <label title="Вместе со статьёй скачать доп. материалы (приложения, данные)"><input type="checkbox" class="pick-supp">доп. материалы</label>
+      </span>
+      <button class="btn small primary pick-go" disabled style="margin-left:auto">Скачать выбранное</button>
+    </div>`;
+  return h;
+}
+function bindPickPanel(root,runId,cands){
+  const rows=$$(".pick tbody tr",root);
+  const countEl=$(".pick-count",root),barCount=$(".pick-bar .pick-count",root),go=$(".pick-go",root);
+  function sync(){
+    const total=rows.filter(tr=>$(".pick-check",tr).checked).length;
+    countEl.textContent=total?`отмечено: ${total}`:"";
+    barCount.textContent=`Выбрано: ${total}`;
+    go.disabled=!total;go.textContent=total?`Скачать выбранное (${total})`:"Скачать выбранное";
+  }
+  rows.forEach(tr=>{
+    const cb=$(".pick-check",tr);
+    cb.addEventListener("change",()=>{tr.classList.toggle("picked",cb.checked);sync();});
+  });
+  $(".pick-q",root).addEventListener("input",e=>{
+    const q=e.target.value.trim().toLowerCase();
+    rows.forEach(tr=>{tr.hidden=!!q&&!tr.dataset.search.includes(q);});
+    sync();
+  });
+  $(".pick-all",root).onclick=()=>{rows.forEach(tr=>{if(!tr.hidden){$(".pick-check",tr).checked=true;tr.classList.add("picked");}});sync();};
+  $(".pick-oa",root).onclick=()=>{rows.forEach(tr=>{const on=!tr.hidden&&tr.dataset.avail==="1";$(".pick-check",tr).checked=on;tr.classList.toggle("picked",on);});sync();};
+  $(".pick-none",root).onclick=()=>{rows.forEach(tr=>{$(".pick-check",tr).checked=false;tr.classList.remove("picked");});sync();};
+  go.onclick=async()=>{
+    const select=rows.filter(tr=>$(".pick-check",tr).checked).map(tr=>Number(tr.dataset.n));
+    if(!select.length)return;
+    const body={select,oa_only:$(".pick-oa-only",root).checked,pdf_only:$(".pick-pdf-only",root).checked,
+      supplements:$(".pick-supp",root).checked};
+    go.disabled=true;
+    try{
+      const r=await api(`/api/runs/${runId}/download`,{method:"POST",body:JSON.stringify(body)});
+      toast(`Скачивание запущено: ${select.length} статей`,"ok");
+      showPage("search");attachJob(r.job.id);
+    }catch(e){toast(e.message,"bad");go.disabled=false;}
+  };
+  sync();
 }
 
 /* ---------- библиотека ---------- */
@@ -1446,8 +1605,13 @@ async function openRun(id){
     }
     h+="</tbody></table></div></div>";
   }
-  h+='<div class="panel"><h2>Найденные записи</h2>'+resultsTable(run.results)+"</div>";
+  const cands=run.candidates||[];
+  if(cands.length){
+    h+='<div class="panel"><h2>Найденные статьи — выборочное скачивание</h2>'+pickPanel(id,cands)+"</div>";
+    if(run.results&&run.results.length)h+='<div class="panel"><h2>Сводка запуска (CSV)</h2>'+resultsTable(run.results)+"</div>";
+  }else h+='<div class="panel"><h2>Найденные записи</h2>'+resultsTable(run.results)+"</div>";
   $("#run-body").innerHTML=h;
+  if(cands.length)bindPickPanel($("#run-body"),id,cands);
   const rep=$("#run-repeat");
   if(rep)rep.onclick=()=>{
     showPage("search");
@@ -1462,6 +1626,66 @@ async function openRun(id){
     toast("Параметры запуска подставлены в форму поиска","ok");
   };
 }
+
+/* ---------- модули (каталог инструментов) ---------- */
+let modData=null,modCat="all";
+const MOD_ICONS={
+  flow:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="2.5" width="8" height="5" rx="1.2"/><rect x="2.5" y="16.5" width="8" height="5" rx="1.2"/><rect x="13.5" y="16.5" width="8" height="5" rx="1.2"/><path d="M12 7.5v4M12 11.5H6.5v5M12 11.5h5.5v5"/></svg>',
+  picos:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9h18M3 14.5h18M10 3.5v17"/></svg>',
+  search:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20.5 20.5l-5-5M7.5 10.5h6M10.5 7.5v6"/></svg>',
+  checklist:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l1.5 1.5L8.5 4.5M4 12.5l1.5 1.5 3-3M4 19l1.5 1.5 3-3M11.5 6H21M11.5 12.5H21M11.5 19H21"/></svg>',
+  tool:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 6.5a4.5 4.5 0 00-6 6L3 18l3 3 5.5-5.5a4.5 4.5 0 006-6L14 13l-3-3 3.5-3.5z"/></svg>'};
+async function loadModules(moduleId){
+  if(!modData)modData=await api("/api/modules");
+  if(moduleId){
+    if(!modData.modules.some(m=>m.id===moduleId)){toast("Модуль не найден: "+moduleId,"bad");showPage("modules");return;}
+    openModule(moduleId);return;
+  }
+  $("#modules-catalog").style.display="";$("#module-view").style.display="none";
+  $("#mod-frame").src="about:blank";
+  renderModCats();renderModules();
+}
+function renderModCats(){
+  const cats=[{id:"all",title:"Все",count:modData.modules.length},...modData.categories.filter(c=>c.count>0)];
+  $("#mod-cats").innerHTML=cats.map(c=>
+    `<button class="tchip${modCat===c.id?" on":""}" data-modcat="${esc(c.id)}">${esc(c.title)}<span class="mark">${c.count}</span></button>`).join("");
+}
+function modFiltered(){
+  const q=$("#mod-q").value.trim().toLowerCase();
+  return modData.modules.filter(m=>(modCat==="all"||m.category===modCat)&&
+    (!q||(m.title+" "+m.description+" "+m.features.join(" ")).toLowerCase().includes(q)));
+}
+function renderModules(){
+  const list=modFiltered();
+  $("#mod-count").textContent=`модулей: ${list.length}`;
+  if(!list.length){$("#mod-list").innerHTML='<div class="empty" style="grid-column:1/-1">Ничего не нашлось — измените запрос или категорию.</div>';return;}
+  $("#mod-list").innerHTML=list.map(m=>`<div class="card">
+    <div class="mod-head"><span class="mod-ico">${MOD_ICONS[m.icon]||MOD_ICONS.tool}</span>
+      <div><div class="ct">${esc(m.title)}</div><div class="mod-cat">${esc(m.category_title)}</div></div></div>
+    <div class="cm">${esc(m.description)}</div>
+    <div class="mod-feats">${m.features.map(f=>`<span class="st info">${esc(f)}</span>`).join("")}</div>
+    <div class="actions" style="margin-top:auto;padding-top:12px">
+      <button class="btn small primary" data-open-mod="${esc(m.id)}">Открыть</button>
+      <span class="st mute" title="версия модуля">v${esc(m.version)}</span>
+      <span class="st ok" style="margin-left:auto">бесплатно</span></div></div>`).join("");
+}
+function openModule(id){
+  const m=modData&&modData.modules.find(x=>x.id===id);
+  $("#modules-catalog").style.display="none";$("#module-view").style.display="";
+  $("#mod-view-title").textContent=m?m.title:"";
+  $("#mod-newtab").href="/modules/"+encodeURIComponent(id);
+  $("#mod-frame").src="/modules/"+encodeURIComponent(id);
+  if(location.hash!=="#modules/"+id)history.replaceState(null,"","#modules/"+id);
+}
+$("#mod-cats").addEventListener("click",e=>{
+  const b=e.target.closest("[data-modcat]");if(!b)return;
+  modCat=b.dataset.modcat;renderModCats();renderModules();
+});
+$("#mod-q").addEventListener("input",renderModules);
+$("#mod-list").addEventListener("click",e=>{
+  const b=e.target.closest("[data-open-mod]");if(b)showPage("modules",b.dataset.openMod);
+});
+$("#mod-back").onclick=()=>showPage("modules");
 
 /* ---------- пресеты ---------- */
 async function loadPresets(){
@@ -1695,7 +1919,7 @@ $$(".pw-eye").forEach(b=>b.onclick=()=>{
   try{
     await refreshState();
     const cfg=await api("/api/config");CFG=cfg;
-    showPage(location.hash.slice(1)||"search");
+    routeHash();
     if(S.job&&S.job.state==="running")attachJob(S.job.id);
   }catch(e){
     document.body.insertAdjacentHTML("beforeend",'<div class="warn-banner" style="margin:20px">Сервер не отвечает: '+esc(e.message)+"</div>");

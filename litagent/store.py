@@ -435,10 +435,15 @@ class Library:
             self.save()
         return res
 
-    def write_run(self, run_id: str, meta: dict, records: list[Record]) -> Path:
+    def write_run(self, run_id: str, meta: dict, records: list[Record], candidates: list[Record] | None = None) -> Path:
         d = self.root / "runs" / run_id
         d.mkdir(parents=True, exist_ok=True)
         (d / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        # полный список кандидатов (включая не скачанные и отброшенные фильтрами) — для выборочного скачивания
+        cand = candidates if candidates is not None else records
+        (d / "candidates.json").write_text(
+            json.dumps([{"pk": r.primary_key(), **r.to_dict()} for r in cand], ensure_ascii=False, indent=1),
+            encoding="utf-8")
         with open(d / "results.csv", "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(["n", "status", "score", "year", "title", "authors", "doi", "pmid", "pmcid",

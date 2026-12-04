@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конструктор поисковых запросов — litagent</title>
+<style>
+:root{--bg:#12151b;--panel:#191e26;--panel2:#202733;--line:#2b3341;--line2:#384254;--text:#dce3ec;--muted:#8b96a8;
+  --accent:#e0a437;--accent2:#f0bc5e;--bad:#e25b5b;--mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.sm{padding:4px 10px;font-size:12.5px}
+button.danger{color:var(--bad)}
+main{flex:1;display:flex;min-height:0}
+.form{width:50%;min-width:360px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.preview{flex:1;overflow-y:auto;padding:16px 20px}
+.block{border:1px solid var(--line);border-radius:9px;margin:0 0 12px;padding:10px 12px;background:var(--panel)}
+.block .head{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.block .head b{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent2)}
+.block .head .spacer{flex:1}
+.block textarea{width:100%;min-height:46px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--text);padding:7px 9px;font:13px/1.45 inherit}
+.block textarea:focus{outline:none;border-color:var(--accent)}
+.block select{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--text);padding:4px 8px;font-size:12.5px}
+.hint{font-size:11.5px;color:var(--muted);margin:3px 0 0}
+h2{font-size:13px;margin:16px 0 6px;color:var(--accent2);display:flex;align-items:center;gap:8px}
+h2 .spacer{flex:1}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 12px;white-space:pre-wrap;
+  font-family:var(--mono);font-size:12.5px;line-height:1.5;margin:0}
+.excl textarea{width:100%;min-height:40px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--text);padding:7px 9px;font:13px inherit}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--panel2);border:1px solid var(--accent);color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:900px){main{flex-direction:column}.form{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Конструктор поисковых запросов</h1>
+  <span class="sub">блоки синонимов → булев запрос для баз данных</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="send">В поиск litagent →</button>
+</header>
+<main>
+  <div class="form">
+    <p class="hint" style="margin-bottom:10px">Один блок = одно понятие. Синонимы внутри блока (через запятую или с новой строки)
+    объединяются через <b>OR</b>, блоки между собой — через <b>AND</b>. Для PubMed можно выбрать тег поля;
+    слова с «MeSH» попадут в запрос как термины MeSH.</p>
+    <div id="blocks"></div>
+    <button class="sm" id="add">+ Добавить блок</button>
+    <div class="excl" style="margin-top:14px">
+      <h2 style="margin-top:0">Исключить (NOT)</h2>
+      <textarea id="exclude" placeholder="review, editorials, животные — через запятую"></textarea>
+    </div>
+  </div>
+  <div class="preview" id="out"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const LS='litagent_module_search_builder';
+const FIELDS=[['tiab','Title/Abstract (tiab)'],['tw','Text Word (tw)'],['mesh','MeSH Terms'],['ti','Title (ti)'],['all','All Fields']];
+const DBS=[
+ {id:'pubmed',title:'PubMed'},
+ {id:'scopus',title:'Scopus'},
+ {id:'wos',title:'Web of Science'},
+ {id:'cochrane',title:'Cochrane Library'},
+ {id:'litagent',title:'litagent (мини-язык темы)'}
+];
+let blocks=[];
+const EXAMPLE={blocks:[
+ {terms:'heart failure, cardiac failure',field:'tiab'},
+ {terms:'SGLT2 inhibitor, empagliflozin, dapagliflozin',field:'tiab'},
+ {terms:'randomized controlled trial, RCT',field:'tiab'}],exclude:'review, animals'};
+
+function uid(){return Math.random().toString(36).slice(2,9);}
+function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&Array.isArray(s.blocks))return s;}catch(e){}return {blocks:[{terms:'',field:'tiab'}],exclude:''};}
+function save(){try{localStorage.setItem(LS,JSON.stringify({blocks:blocks.map(b=>({terms:b.terms,field:b.field})),exclude:$('#exclude').value}));}catch(e){}}
+function terms(text){return text.split(/[,\n]+/).map(t=>t.trim()).filter(Boolean);}
+function quote(t){return /\s/.test(t)?'"'+t+'"':t;}
+
+function renderBlocks(){
+  $('#blocks').innerHTML=blocks.map((b,i)=>`<div class="block" data-id="${b.id}">
+    <div class="head"><b>Блок ${i+1} · OR</b><span class="spacer"></span>
+      <select data-role="field" title="Тег поля для PubMed">${FIELDS.map(f=>`<option value="${f[0]}" ${b.field===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>
+      <button class="sm danger" data-role="del" title="Удалить блок">✕</button></div>
+    <textarea data-role="terms" placeholder="синонимы через запятую: myocardial infarction, heart attack">${esc(b.terms)}</textarea>
+  </div>`).join('');
+  document.querySelectorAll('#blocks .block').forEach(el=>{
+    const b=blocks.find(x=>x.id===el.dataset.id);
+    el.querySelector('[data-role=terms]').addEventListener('input',e=>{b.terms=e.target.value;refresh();});
+    el.querySelector('[data-role=field]').addEventListener('change',e=>{b.field=e.target.value;refresh();});
+    el.querySelector('[data-role=del]').addEventListener('click',()=>{blocks=blocks.filter(x=>x!==b);renderBlocks();refresh();});
+  });
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function build(db){
+  const groups=blocks.map(b=>({terms:terms(b.terms),field:b.field})).filter(g=>g.terms.length);
+  const excl=terms($('#exclude').value);
+  if(!groups.length)return '';
+  const AND=' AND ',OR=' OR ',NOT=' NOT ';
+  if(db==='litagent'){
+    let q=groups.map(g=>g.terms.join(' | ')).join('; ');
+    if(excl.length)q+='; '+excl.map(t=>'-'+t).join('; ');
+    return q;
+  }
+  if(db==='pubmed'){
+    const g=groups.map(g=>{
+      const parts=g.terms.map(t=>{
+        const mesh=/^mesh:/i.test(t);
+        const term=mesh?t.slice(5).trim():t;
+        if(mesh)return quote(term)+'[MeSH Terms]';
+        const tag=g.field==='all'?'':`[${g.field}]`;
+        return quote(term)+tag;
+      });
+      return '('+parts.join(OR)+')';
+    });
+    let q=g.join(AND);
+    if(excl.length)q+=NOT+'('+excl.map(quote).join(OR)+')';
+    return q;
+  }
+  if(db==='scopus'){
+    const key=g=>g.field==='ti'?'TITLE':g.field==='mesh'?'INDEXTERMS':'TITLE-ABS-KEY';
+    const g=groups.map(g=>'('+g.terms.map(t=>`${key(g)}(${quote(t)})`).join(OR)+')');
+    let q=g.join(AND);
+    if(excl.length)q+=' AND NOT ('+excl.map(quote).join(OR)+')';
+    return q;
+  }
+  if(db==='wos'){
+    const key=g=>g.field==='ti'?'TI':'TS';
+    const g=groups.map(g=>'('+g.terms.map(t=>`${key(g)}=(${quote(t)})`).join(OR)+')');
+    let q=g.join(AND);
+    if(excl.length)q+=' NOT ('+excl.map(quote).join(OR)+')';
+    return q;
+  }
+  if(db==='cochrane'){
+    const key=g=>g.field==='ti'?'ti':g.field==='mesh'?'mh':'ab';
+    const g=groups.map(g=>'('+g.terms.map(t=>quote(t)+':'+key(g)).join(OR)+')');
+    let q=g.join(AND);
+    if(excl.length)q+=NOT+'('+excl.map(quote).join(OR)+')';
+    return q;
+  }
+  return '';
+}
+function refresh(){
+  save();
+  $('#out').innerHTML=DBS.map(d=>{
+    const q=build(d.id);
+    return `<h2>${d.title}<span class="spacer"></span>${q?`<button class="sm" data-copy="${d.id}">Копировать</button>`:''}</h2>
+      <pre id="q_${d.id}">${q?esc(q):'<span style="color:var(--muted)">заполните хотя бы один блок</span>'}</pre>`;
+  }).join('')+`<p class="hint">Префикс «mesh:» перед термином в блоке даёт [MeSH Terms] в PubMed. Проверяйте строку в самой базе: синтаксис и покрытие тегов у баз различаются.</p>`;
+  document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{
+    navigator.clipboard.writeText(build(b.dataset.copy)).then(()=>toast('Скопировано: '+b.dataset.copy)).catch(()=>toast('Не удалось скопировать'));
+  }));
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+$('#add').onclick=()=>{blocks.push({id:uid(),terms:'',field:'tiab'});renderBlocks();refresh();};
+$('#example').onclick=()=>{blocks=EXAMPLE.blocks.map(b=>Object.assign({id:uid()},b));$('#exclude').value=EXAMPLE.exclude;renderBlocks();refresh();};
+$('#clear').onclick=()=>{blocks=[{id:uid(),terms:'',field:'tiab'}];$('#exclude').value='';renderBlocks();refresh();};
+$('#send').onclick=()=>{
+  const q=build('litagent');
+  if(!q){toast('Заполните хотя бы один блок');return;}
+  try{localStorage.setItem('litagent_picos_query',q);}catch(e){}
+  top.location.href='/#search';
+};
+$('#exclude').addEventListener('input',refresh);
+const init=load();
+blocks=init.blocks.map(b=>Object.assign({id:uid()},b));
+if(!blocks.length)blocks=[{id:uid(),terms:'',field:'tiab'}];
+$('#exclude').value=init.exclude||'';
+renderBlocks();refresh();
+</script>
+</body>
+</html>

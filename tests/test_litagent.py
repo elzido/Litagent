@@ -2483,5 +2483,132 @@ class TestParallelFilter(unittest.TestCase):
         self.assertEqual(llm.threads, {threading.current_thread().name})
 
 
+class TestSelectiveDownload(CustomBase):
+    """Выборочное скачивание: parse_selection, load_run_candidates, CLI download --run."""
+
+    def test_parse_selection(self):
+        self.assertEqual(cli.parse_selection("1,3,5-7, 3", 10), ([0, 2, 4, 5, 6], []))
+        self.assertEqual(cli.parse_selection("all", 3), ([0, 1, 2], []))
+        self.assertEqual(cli.parse_selection("все", 2), ([0, 1], []))
+        self.assertEqual(cli.parse_selection("", 5), ([0, 1, 2, 3, 4], []))   # Enter — все
+        self.assertEqual(cli.parse_selection("нет", 5), ([], []))
+        self.assertEqual(cli.parse_selection("0,11,x,2", 10), ([1], ["0", "11", "x"]))
+        self.assertEqual(cli.parse_selection("1-10", 3), ([0, 1, 2], [str(i) for i in range(4, 11)]))
+
+    def test_load_run_candidates_roundtrip(self):
+        root = Path(self.tmp.name, "lib")
+        a = Agent({"out": str(root), "email": "t@e.org", "keys": {}}, lambda *_: None)
+        a.begin_run("manual", [], {})
+        recs = [Record(title="Alpha paper on graphs", doi="10.5/alpha", is_oa=True,
+                       pdf_urls=["https://files.example.org/alpha.pdf"], sources=["mysite"]),
+                Record(title="Beta paper on graphs", doi="10.5/beta", is_oa=False, sources=["mysite"])]
+        a.track_found(recs)
+        a.lib.write_run(a.run_id, {"run_id": a.run_id, "mode": "manual"}, [], a.found)
+        loaded = cli.load_run_candidates(root, a.run_id)
+        self.assertEqual([r["doi"] for r in loaded], ["10.5/alpha", "10.5/beta"])
+        self.assertEqual(loaded[0]["pdf_urls"], ["https://files.example.org/alpha.pdf"])
+        for bad in ("нет-такого", "../evil"):
+            with self.assertRaises(SystemExit):
+                cli.load_run_candidates(root, bad)
+        with self.assertRaises(SystemExit):                          # запуск без candidates.json
+            cli.load_run_candidates(root, "20200101-000000")
+
+    def make_run_with_candidates(self):
+        reg = SiteRegistry(self.sites_path)
+        reg.put(make_site())
+        reg.save()
+        lib = Path(self.tmp.name, "lib")
+        cfg = Path(self.tmp.name, "dl.toml")
+        cfg.write_text(f'email = "t@e.org"\ncustom_sites = "{self.sites_path}"\n', encoding="utf-8")
+        out = []
+        with mock.patch.object(cli, "log", out.append):
+            rc = cli.main(["manual", "--out", str(lib), "--sites-file", str(self.sites_path), "--email", "t@e.org",
+                           "-q", "graph", "--site", "mysite", "--no-download"])
+        self.assertEqual(rc, 0, "\n".join(out))
+        run = next((lib / "runs").iterdir())
+        cand = json.loads((run / "candidates.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(cand), 3)
+        self.assertIn("download --run", "\n".join(out))          # подсказка про выборочное скачивание
+        idx = json.loads((lib / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual(idx["records"], {})                     # ничего не скачано
+        return lib, run.name, cand, cfg
+
+    def test_download_select_offline_via_cli(self):
+        REMOTE_FILES["https://files.example.org/alpha.pdf"] = PDF
+        lib, rid, cand, cfg = self.make_run_with_candidates()
+        alpha = next(i for i, c in enumerate(cand, 1) if c["doi"] == "10.5/alpha")
+        out = []
+        with mock.patch.object(cli, "log", out.append):
+            rc = cli.main(["download", "--run", rid, "--select", str(alpha), "--out", str(lib), "--config", str(cfg)])
+        self.assertEqual(rc, 0, "\n".join(out))
+        idx = json.loads((lib / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(idx["records"]), ["doi:10.5/alpha"])   # скачана только выбранная
+        upd = json.loads((lib / "runs" / rid / "candidates.json").read_text(encoding="utf-8"))
+        by_doi = {c["doi"]: c for c in upd}
+        self.assertEqual(by_doi["10.5/alpha"]["status"], "pdf")
+        self.assertTrue(by_doi["10.5/alpha"]["file"])
+        self.assertEqual(by_doi["10.5/beta"]["status"], "")          # невыбранные не тронуты
+
+    def test_download_all_and_repeat_skips_existing(self):
+        REMOTE_FILES["https://files.example.org/alpha.pdf"] = PDF
+        lib, rid, _, cfg = self.make_run_with_candidates()
+        out = []
+        with mock.patch.object(cli, "log", out.append):
+            rc1 = cli.main(["download", "--run", rid, "--all", "--oa-only", "--out", str(lib), "--config", str(cfg)])
+            rc2 = cli.main(["download", "--run", rid, "--all", "--oa-only", "--out", str(lib), "--config", str(cfg)])
+        self.assertEqual((rc1, rc2), (0, 0), "\n".join(out))
+        upd = json.loads((lib / "runs" / rid / "candidates.json").read_text(encoding="utf-8"))
+        by_doi = {c["doi"]: c for c in upd if c["doi"]}
+        self.assertEqual(by_doi["10.5/alpha"]["status"], "exists")   # второй запуск не качает повторно
+        self.assertEqual(by_doi["10.5/beta"]["status"], "no_oa")     # открытых копий нет — статус записан
+        idx = json.loads((lib / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(idx["records"]), ["doi:10.5/alpha"])   # в библиотеке только статья с PDF
+
+    def test_download_interactive_and_validation(self):
+        REMOTE_FILES["https://files.example.org/alpha.pdf"] = PDF
+        lib, rid, cand, cfg = self.make_run_with_candidates()
+        alpha = next(i for i, c in enumerate(cand, 1) if c["doi"] == "10.5/alpha")
+        base = ["download", "--run", rid, "--out", str(lib), "--config", str(cfg)]
+        with mock.patch("sys.stdin") as stdin:                     # не-tty: интерактивный выбор невозможен
+            stdin.isatty.return_value = False
+            with self.assertRaises(SystemExit):
+                cli.main(base)
+        with self.assertRaises(SystemExit):
+            cli.main(base + ["--select", "99"])
+        out = []
+        with mock.patch("sys.stdin") as stdin, \
+                mock.patch.object(cli, "log", out.append), mock.patch.object(cli, "ask", lambda *_: str(alpha)):
+            stdin.isatty.return_value = True
+            rc = cli.main(base)                                      # интерактивный выбор номера
+        self.assertEqual(rc, 0, "\n".join(out))
+        idx = json.loads((lib / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(idx["records"]), ["doi:10.5/alpha"])
+        with self.assertRaises(SystemExit):
+            cli.main(["download", "--run", "нет-такого", "--all", "--out", str(lib), "--config", str(cfg)])
+
+
+class TestModulesRegistry(unittest.TestCase):
+    """Каталог модулей: манифесты встроенных модулей корректны, страницы на месте."""
+
+    def test_builtin_modules_are_valid(self):
+        from litagent import modules
+        mods = modules.list_modules()
+        self.assertEqual({m["id"] for m in mods},
+                         {"prisma_flow", "picos_builder", "search_builder", "prisma_scr_checklist"})
+        for m in mods:
+            self.assertTrue(m["title"] and m["description"] and m["features"])
+            page = modules.module_page(m["id"]).decode("utf-8")
+            self.assertIn("<html", page.lower())
+            self.assertIn(m["title"].split("—")[0].strip()[:10], page)
+        cats = {c["id"]: c["count"] for c in modules.categories()}
+        self.assertEqual(sum(cats.values()), 4)
+
+    def test_bad_ids_rejected(self):
+        from litagent import modules
+        for bad in ("../web", "PRISMA", "", "x" * 50):
+            with self.assertRaises(modules.api.ModuleError):
+                modules.get_module(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import cli, presets
+from . import modules
 from .customsites import (DEFAULT_FILE as SITES_DEFAULT, CustomSource, Site, SiteRegistry,
                           guess_mapping, name_error)
 from .http import Blocked, HttpError, PoliteClient
@@ -865,7 +866,54 @@ class WebApp:
         if csv_path.exists():
             with open(csv_path, newline="", encoding="utf-8-sig") as f:
                 results = list(csv.DictReader(f))
-        return {"id": run_id, "meta": meta, "results": results}
+        out = {"id": run_id, "meta": meta, "results": results}
+        cand = _read_json(d / "candidates.json")
+        if isinstance(cand, list):                      # полный список найденных — для выборочного скачивания
+            out["candidates"] = cand
+        return out
+
+    def post_run_download(self, run_id: str, data: dict) -> dict:
+        """Скачать выбранные статьи из списка запуска (candidates.json) — фоновая задача CLI download."""
+        if not RUN_ID_RE.match(run_id):
+            raise ApiError(400, "Неверный идентификатор запуска.")
+        d = self.library_root() / "runs" / run_id
+        cand = _read_json(d / "candidates.json")
+        if not isinstance(cand, list) or not cand:
+            raise ApiError(404, f"У запуска {run_id} нет списка найденных статей (candidates.json). "
+                                "Повторите поиск новой версией litagent.")
+        argv = ["download", "--run", run_id, "--out", str(self.library_root())]
+        if self.config_path.exists():
+            argv += ["--config", str(self.config_path)]
+        if data.get("all"):
+            argv.append("--all")
+        else:
+            nums = data.get("select")
+            if not isinstance(nums, list) or not nums or not all(
+                    isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= len(cand) for n in nums):
+                raise ApiError(400, f"«select» — непустой список номеров статей от 1 до {len(cand)} (или all: true).")
+            argv += ["--select", ",".join(str(n) for n in sorted(set(nums)))]
+        for key, flag in (("oa_only", "--oa-only"), ("pdf_only", "--pdf-only"), ("supplements", "--supplements")):
+            if data.get(key):
+                argv.append(flag)
+        n = _int_opt(data, "workers")
+        if n is not None:
+            if n < 1:
+                raise ApiError(400, "«workers» должно быть положительным.")
+            argv += ["--workers", str(n)]
+        title = f"Скачивание из запуска {run_id}: " + ("все статьи" if data.get("all") else f"{len(set(nums))} выбрано")
+        job = self.jobs.start("download", [sys.executable, "-m", "litagent", *argv], title,
+                              {"mode": "download", "run": run_id, "select": "all" if data.get("all") else sorted(set(nums))})
+        return {"job": job.summary()}
+
+    # --- модули (каталог инструментов)
+    def get_modules(self) -> dict:
+        return {"modules": modules.list_modules(), "categories": modules.categories()}
+
+    def get_module_page(self, module_id: str) -> bytes:
+        try:
+            return modules.module_page(module_id)
+        except modules.api.ModuleError as e:
+            raise ApiError(404, str(e)) from None
 
     def post_runs_delete(self, data: dict) -> dict:
         ids = data.get("ids")
@@ -1111,6 +1159,10 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, app.get_presets())
                 elif path == "/api/sites":
                     self._json(200, app.get_sites())
+                elif path == "/api/modules":
+                    self._json(200, app.get_modules())
+                elif re.match(r"^/modules/[^/]+/?$", path):
+                    self._send(200, app.get_module_page(path.split("/")[2]), "text/html; charset=utf-8")
                 elif path == "/api/jobs":
                     self._json(200, app.get_jobs())
                 elif path.startswith("/api/jobs/"):
@@ -1151,6 +1203,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, app.post_citations(data))
                 elif path == "/api/runs/delete":
                     self._json(200, app.post_runs_delete(data))
+                elif re.match(r"^/api/runs/[^/]+/download$", path):
+                    self._json(200, app.post_run_download(path.split("/")[3], data))
                 elif path == "/api/cache/clear":
                     self._json(200, app.post_cache_clear())
                 elif path == "/api/sites":
