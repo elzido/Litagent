@@ -2594,14 +2594,15 @@ class TestModulesRegistry(unittest.TestCase):
         from litagent import modules
         mods = modules.list_modules()
         self.assertEqual({m["id"] for m in mods},
-                         {"prisma_flow", "picos_builder", "search_builder", "prisma_scr_checklist"})
+                         {"prisma_flow", "picos_builder", "search_builder", "prisma_scr_checklist",
+                          "reference_dedup", "effect_convert", "forest_plot", "nos_scale"})
         for m in mods:
             self.assertTrue(m["title"] and m["description"] and m["features"])
             page = modules.module_page(m["id"]).decode("utf-8")
             self.assertIn("<html", page.lower())
             self.assertIn(m["title"].split("—")[0].strip()[:10], page)
         cats = {c["id"]: c["count"] for c in modules.categories()}
-        self.assertEqual(sum(cats.values()), 4)
+        self.assertEqual(sum(cats.values()), 8)
 
     def test_bad_ids_rejected(self):
         from litagent import modules

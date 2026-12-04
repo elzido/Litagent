@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шкала Newcastle–Ottawa — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+button.danger{color:var(--bad)}
+main{max-width:1060px;margin:0 auto;padding:18px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 16px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 17px;margin-bottom:16px;font-size:13px}
+.intro .bands{margin-top:7px}
+.band{display:inline-block;border-radius:14px;padding:2px 12px;font-size:12px;margin-right:7px;border:1px solid}
+.band.low{color:#eba3a3;border-color:var(--bad)}
+.band.mod{color:#ecc98a;border-color:var(--warn)}
+.band.high{color:#a9dfb4;border-color:var(--ok)}
+.study{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.study-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.study-head input{flex:1;min-width:180px;background:transparent;border:none;border-bottom:1px dashed var(--line2);
+  color:var(--text);font:inherit;font-weight:600;font-size:14.5px;padding:3px 2px}
+.study-head input:focus{outline:none;border-color:var(--accent)}
+.total{font-family:var(--mono);font-size:15px;color:var(--accent2)}
+.dom{padding:10px 16px;border-bottom:1px solid var(--line)}
+.dom:last-child{border-bottom:none}
+.dom h4{margin:0 0 8px;font-size:13px;color:var(--accent2)}
+.dom h4 span{color:var(--muted);font-weight:400;font-family:var(--mono)}
+.item{margin:0 0 10px}
+.item .q{font-size:13px;margin-bottom:4px}
+.opts{display:flex;flex-direction:column;gap:2px}
+.opt{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--muted);cursor:pointer;padding:2px 4px;border-radius:6px}
+.opt:hover{background:var(--panel2)}
+.opt input{margin-top:3px}
+.opt.starred .star{color:var(--accent)}
+.opt .star{width:15px;text-align:center;color:var(--line2)}
+.opt.checked{color:var(--text)}
+.note-in{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);
+  font:inherit;font-size:12.5px;padding:7px 10px;margin-top:8px}
+.note-in:focus{outline:none;border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.hint{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.empty{color:var(--muted);padding:26px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Шкала Newcastle–Ottawa</h1>
+  <span class="sub">качество нерандомизированных исследований · до 9 ★</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="exp_csv">Экспорт CSV</button>
+</header>
+<main>
+  <div class="tabs">
+    <button id="tab_cohort" class="on">Когортные</button>
+    <button id="tab_cc">Случай-контроль</button>
+  </div>
+  <div class="intro">
+    Добавьте исследования и для каждого пункта выберите формулировку, которая лучше всего описывает работу.
+    Варианты, дающие звезду, отмечены ★. Домен «Сопоставимость» даёт до 2 звёзд, остальные — по одной.
+    <div class="bands">
+      <span class="band low">0–3: низкое</span>
+      <span class="band mod">4–6: среднее</span>
+      <span class="band high">7–9: высокое</span>
+    </div>
+    <p class="hint">Оригинальная шкала не задаёт валидированных порогов по сумме звёзд — эти полосы лишь распространённая условность.
+    Зафиксируйте порог качества в протоколе заранее; для формального подхода используйте стандарты AHRQ (Good/Fair/Poor) по доменам.</p>
+  </div>
+  <div class="toolbar">
+    <button id="add" class="primary sm">+ Добавить исследование</button>
+  </div>
+  <div id="studies"></div>
+  <div class="card" id="summary" style="display:none"><h3>Сводная таблица</h3><div id="sumtable"></div>
+    <p class="hint">Экспорт CSV включает ответы по каждому пункту — приложите его к материалам обзора.</p></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_nos_scale';
+
+const SCALES={
+cohort:{
+  domains:[
+    {id:'sel',title:'Отбор',max:4,items:[
+      {id:'s1',q:'Репрезентативность экспонированной когорты',opts:[
+        ['Истинно репрезентативна для средней популяции сообщества',1],
+        ['В некоторой степени репрезентативна для средней популяции',1],
+        ['Особая группа пользователей (например, добровольцы, медперсонал)',0],
+        ['Описание формирования когорты отсутствует',0]]},
+      {id:'s2',q:'Выбор неэкспонированной когорты',opts:[
+        ['Из того же сообщества, что и экспонированная когорта',1],
+        ['Из другого источника',0],
+        ['Описание формирования отсутствует',0]]},
+      {id:'s3',q:'Установление экспозиции',opts:[
+        ['Надёжные записи (например, хирургические карты)',1],
+        ['Структурированное интервью',1],
+        ['Письменный самоотчёт',0],
+        ['Описание отсутствует',0]]},
+      {id:'s4',q:'Подтверждение, что исхода не было на старте исследования',opts:[
+        ['Да',1],['Нет',0]]}]},
+    {id:'comp',title:'Сопоставимость',max:2,items:[
+      {id:'c1',q:'Сопоставимость когорт по дизайну или анализу: контроль важнейшего фактора',opts:[
+        ['Исследование контролирует важнейший фактор (укажите его в примечании)',1],
+        ['Важнейший фактор не контролируется',0]]},
+      {id:'c2',q:'Контроль дополнительных факторов',opts:[
+        ['Исследование контролирует любой дополнительный фактор',1],
+        ['Дополнительные факторы не контролируются',0]]}]},
+    {id:'out',title:'Исход',max:3,items:[
+      {id:'o1',q:'Оценка исхода',opts:[
+        ['Независимая слепая оценка',1],
+        ['Связывание записей (регистры)',1],
+        ['Самоотчёт',0],
+        ['Описание отсутствует',0]]},
+      {id:'o2',q:'Достаточная длительность наблюдения для наступления исходов',opts:[
+        ['Да (укажите период в примечании)',1],['Нет',0]]},
+      {id:'o3',q:'Полнота наблюдения когорт',opts:[
+        ['Полное наблюдение — все участники учтены',1],
+        ['Потери вряд ли сместят результат: малое число потерь или описан анализ потерь',1],
+        ['Доля наблюдения ниже порога или описание потерь отсутствует',0],
+        ['Утверждение о полноте отсутствует',0]]}]}]},
+cc:{
+  domains:[
+    {id:'sel',title:'Отбор',max:4,items:[
+      {id:'s1',q:'Адекватное определение случая',opts:[
+        ['Да, с независимой валидацией (например, несколько врачей, регистр)',1],
+        ['Связывание записей или самоотчёт',1],
+        ['Описание отсутствует',0]]},
+      {id:'s2',q:'Репрезентативность случаев',opts:[
+        ['Последовательная или очевидно репрезентативная серия случаев',1],
+        ['Возможны смещения отбора или описание отсутствует',0]]},
+      {id:'s3',q:'Выбор контролей',opts:[
+        ['Контроли из сообщества',1],
+        ['Госпитальные контроли',0],
+        ['Описание отсутствует',0]]},
+      {id:'s4',q:'Определение контролей',opts:[
+        ['Нет истории исхода (заболевания) в анамнезе',1],
+        ['Описание отсутствует',0]]}]},
+    {id:'comp',title:'Сопоставимость',max:2,items:[
+      {id:'c1',q:'Сопоставимость случаев и контролей: контроль важнейшего фактора',opts:[
+        ['Исследование контролирует важнейший фактор (укажите его в примечании)',1],
+        ['Важнейший фактор не контролируется',0]]},
+      {id:'c2',q:'Контроль дополнительных факторов',opts:[
+        ['Исследование контролирует любой дополнительный фактор',1],
+        ['Дополнительные факторы не контролируются',0]]}]},
+    {id:'exp',title:'Экспозиция',max:3,items:[
+      {id:'e1',q:'Установление экспозиции',opts:[
+        ['Надёжные записи (например, хирургические карты)',1],
+        ['Структурированное интервью, слепое к статусу случая/контроля',1],
+        ['Письменный самоотчёт или неслепое интервью',0],
+        ['Описание отсутствует',0]]},
+      {id:'e2',q:'Одинаковый метод установления экспозиции для случаев и контролей',opts:[
+        ['Да',1],['Нет',0]]},
+      {id:'e3',q:'Доля отказов (non-response)',opts:[
+        ['Одинаковая в обеих группах',1],
+        ['Отказавшиеся описаны',0],
+        ['Доля различается и не описана',0]]}]}]}
+};
+
+let scale='cohort';
+let studies={cohort:[],cc:[]};
+let seq=0;
+function newStudy(name){
+  return{uid:++seq,name:name||'',answers:{},note:''};
+}
+function score(st,sc){
+  const doms=SCALES[sc].domains;
+  const per={};let total=0,answered=0,items=0;
+  doms.forEach(d=>{
+    let s=0;
+    d.items.forEach(it=>{
+      items++;
+      const a=st.answers[it.id];
+      if(a!=null){answered++;s+=it.opts[a][1];}
+    });
+    per[d.id]=s;total+=s;
+  });
+  return{per,total,answered,items};
+}
+function band(total){
+  return total<=3?['низкое','low']:total<=6?['среднее','mod']:['высокое','high'];
+}
+function render(){
+  save();
+  const list=studies[scale];
+  const box=$('#studies');
+  if(!list.length){
+    box.innerHTML='<div class="empty">Исследований пока нет. Нажмите «Добавить исследование» или «Пример».</div>';
+    $('#summary').style.display='none';
+    return;
+  }
+  const doms=SCALES[scale].domains;
+  box.innerHTML=list.map(st=>{
+    const sc=score(st,scale);
+    const[bName,bCls]=band(sc.total);
+    return`<div class="study" data-uid="${st.uid}">
+      <div class="study-head">
+        <input type="text" value="${esc(st.name)}" placeholder="Название исследования (автор, год)" data-name="${st.uid}">
+        <span class="total">${sc.total} / 9 ★</span>
+        <span class="band ${bCls}">${bName}${sc.answered<sc.items?' · заполнено '+sc.answered+'/'+sc.items:''}</span>
+        <button class="sm danger" data-del="${st.uid}">Удалить</button>
+      </div>
+      ${doms.map(d=>`<div class="dom"><h4>${d.title} <span>(${sc.per[d.id]} / ${d.max})</span></h4>
+        ${d.items.map(it=>`<div class="item"><div class="q">${esc(it.q)}</div><div class="opts">
+          ${it.opts.map((o,oi)=>{
+            const checked=st.answers[it.id]===oi;
+            return`<label class="opt${o[1]?' starred':''}${checked?' checked':''}">
+              <input type="radio" name="a_${st.uid}_${it.id}" data-uid="${st.uid}" data-item="${it.id}" data-opt="${oi}" ${checked?'checked':''}>
+              <span class="star">${o[1]?'★':'·'}</span><span>${esc(o[0])}</span></label>`;
+          }).join('')}
+        </div></div>`).join('')}
+      </div>`).join('')}
+      <div class="dom"><input class="note-in" data-note="${st.uid}" placeholder="Примечания и обоснование (необязательно): ключевые факторы, период наблюдения…" value="${esc(st.note)}"></div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-name]').forEach(el=>el.addEventListener('input',()=>{
+    const st=list.find(s=>s.uid===+el.dataset.name);st.name=el.value;save();renderSummary();
+  }));
+  box.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',()=>{
+    const st=list.find(s=>s.uid===+el.dataset.note);st.note=el.value;save();
+  }));
+  box.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click',()=>{
+    const i=list.findIndex(s=>s.uid===+el.dataset.del);
+    if(i>=0)list.splice(i,1);
+    render();
+  }));
+  box.querySelectorAll('input[type=radio]').forEach(el=>el.addEventListener('change',()=>{
+    const st=list.find(s=>s.uid===+el.dataset.uid);
+    st.answers[el.dataset.item]=+el.dataset.opt;
+    render();
+  }));
+  renderSummary();
+}
+function renderSummary(){
+  const list=studies[scale];
+  if(!list.length){$('#summary').style.display='none';return;}
+  $('#summary').style.display='';
+  const doms=SCALES[scale].domains;
+  $('#sumtable').innerHTML=`<table><tr><th>Исследование</th>${doms.map(d=>'<th>'+d.title+' /'+d.max+'</th>').join('')}<th>Итог /9</th><th>Качество</th></tr>
+    ${list.map(st=>{
+      const sc=score(st,scale);
+      const[bName,bCls]=band(sc.total);
+      return`<tr><td>${esc(st.name||'(без названия)')}</td>${doms.map(d=>'<td class="num">'+sc.per[d.id]+'</td>').join('')}
+        <td class="num">${sc.total}</td><td><span class="band ${bCls}">${bName}</span></td></tr>`;
+    }).join('')}</table>`;
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({scale,studies,seq}));}catch(e){}
+}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+$('#exp_csv').onclick=()=>{
+  const list=studies[scale];
+  if(!list.length)return alert('Добавьте хотя бы одно исследование.');
+  const doms=SCALES[scale].domains;
+  const items=doms.flatMap(d=>d.items);
+  const head=['study',...doms.map(d=>d.id+'_stars'),'total','quality',...items.map(i=>i.id),'note'];
+  const rows=list.map(st=>{
+    const sc=score(st,scale);
+    return[st.name,...doms.map(d=>sc.per[d.id]),sc.total,band(sc.total)[0],
+      ...items.map(it=>st.answers[it.id]!=null?it.opts[st.answers[it.id]][0]:''),st.note];
+  });
+  const csv=[head,...rows.map(r=>r.map(csvEscape))].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download='newcastle-ottawa-'+scale+'.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+$('#add').onclick=()=>{studies[scale].push(newStudy(''));render();};
+$('#example').onclick=()=>{
+  const st1=newStudy('Smith 2019');
+  st1.answers={s1:0,s2:0,s3:0,s4:0,c1:0,c2:0,o1:0,o2:0,o3:0};
+  st1.note='Важнейший фактор: возраст; наблюдение 5 лет.';
+  const st2=newStudy('Ivanov 2021');
+  st2.answers={s1:1,s2:1,s3:2,s4:1,c1:0,c2:1,o1:2,o2:0,o3:2};
+  studies[scale]=[st1,st2];
+  render();
+};
+$('#clear').onclick=()=>{
+  if(studies[scale].length&&!confirm('Удалить все исследования текущей вкладки?'))return;
+  studies[scale]=[];render();
+};
+function setScale(sc){
+  scale=sc;
+  $('#tab_cohort').classList.toggle('on',sc==='cohort');
+  $('#tab_cc').classList.toggle('on',sc==='cc');
+  render();
+}
+$('#tab_cohort').onclick=()=>setScale('cohort');
+$('#tab_cc').onclick=()=>setScale('cc');
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){studies=s.studies||studies;seq=s.seq||0;setScale(s.scale||'cohort');}
+}catch(e){}
+render();
+</script>
+</body>
+</html>

@@ -124,10 +124,14 @@ python -m litagent download --run ID [--select 1,3,5-8 | --all] [--oa-only] [--p
 Раздел «Модули» в python -m litagent web — каталог бесплатных браузерных инструментов для систематических обзоров
 (по образцу researchgold.org): карточки по категориям, поиск, страница каждого инструмента на /modules/<id>.
 Встроенные модули:
-  prisma_flow          генератор блок-схемы PRISMA 2020 (числа этапов → SVG/PNG для статьи)
+  prisma_flow          генератор блок-схемы PRISMA 2020 (детализация по базам, причины исключений → SVG/PNG)
   picos_builder        конструктор критериев PICOS (вопрос обзора, включение/исключение)
   search_builder       булев конструктор запросов: OR внутри блоков синонимов, AND между блоками; строки для PubMed и др.
   prisma_scr_checklist интерактивный чеклист PRISMA-ScR для scoping-обзоров (20+2 пункта)
+  reference_dedup      дедупликация ссылок из RIS/BibTeX/списка: DOI и нормализованные заголовки, экспорт очищенного списка
+  effect_convert       медиана/IQR/диапазон → среднее и SD по Hozo 2005, Luo 2018, Wan 2014 (одна группа или пакетно)
+  forest_plot          форест-плот: FE / RE (DL, REML), I², Q-тест, подгруппы, предсказательный интервал → SVG/PNG
+  nos_scale            шкала Newcastle–Ottawa: когортные и случай-контроль, до 9 звёзд, таблица для статьи
 Всё считается в браузере, ничего не отправляется на сервер. Свой модуль — папка litagent/modules/<id>/
 с manifest.json (id, title, description, category, features, icon) и index.html; появится в каталоге сам.
 Категории: prisma | search | quality | meta | protocol | other. API: GET /api/modules (каталог), /modules/<id> (страница)."""),

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор forest plot — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:430px;min-width:360px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 9px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{width:100%;height:210px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.stat{display:inline-block;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 13px;margin:0 8px 8px 0;font-size:13px}
+.stat b{font-family:var(--mono);color:var(--accent2)}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.plotwrap{overflow-x:auto}
+#plot svg{max-width:100%;height:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:11.5px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+.methods{font-size:12.5px;color:var(--muted);background:var(--panel2);border-radius:8px;padding:10px 13px;white-space:pre-wrap}
+@media(max-width:950px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Генератор forest plot</h1>
+  <span class="sub">фиксированная / случайная модель · DL, REML</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="sm" id="exp_svg">SVG</button>
+  <button class="sm" id="exp_png">PNG</button>
+  <button class="primary sm" id="exp_csv">CSV</button>
+</header>
+<main>
+  <div class="left">
+    <p class="hint" style="margin:0 0 6px">Одна строка — одно исследование:<br>
+    <b>название; эффект; нижняя граница ДИ; верхняя граница ДИ; подгруппа</b> (подгруппа необязательна).<br>
+    Для отношений (OR, RR, HR, IRR) вводите значения в лог-шкале либо отметьте галочку «вход в исходной шкале».</p>
+    <textarea id="data" placeholder="Smith 2019; -0.25; -0.55; 0.05; A&#10;Lee 2020; -0.41; -0.70; -0.12; A&#10;Ivanov 2021; 0.10; -0.30; 0.50; B"></textarea>
+    <div class="row2">
+      <div><label class="f">Мера эффекта</label>
+        <select id="measure">
+          <option value="generic">Произвольная (MD, SMD, z…)</option>
+          <option value="ratio">Отношение (OR, RR, HR, IRR)</option>
+        </select></div>
+      <div><label class="f">Модель</label>
+        <select id="model">
+          <option value="re_dl">Случайная (DL)</option>
+          <option value="re_reml">Случайная (REML)</option>
+          <option value="fe">Фиксированная (IV)</option>
+        </select></div>
+    </div>
+    <div class="row2">
+      <div><label class="f">Уровень доверия</label>
+        <select id="conf"><option value="0.80">80%</option><option value="0.90">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+      <div><label class="f">Подпись оси</label><input type="text" id="axis" value="Эффект (95% ДИ)"></div>
+    </div>
+    <label class="hint" style="display:flex;align-items:center;gap:7px;margin-top:10px">
+      <input type="checkbox" id="raw" style="width:auto"> вход в исходной шкале (log-преобразовать; ДИ тоже)
+    </label>
+    <label class="hint" style="display:flex;align-items:center;gap:7px;margin-top:6px">
+      <input type="checkbox" id="pred" style="width:auto" checked> предсказательный интервал (случайная модель)
+    </label>
+    <label class="hint" style="display:flex;align-items:center;gap:7px;margin-top:6px">
+      <input type="checkbox" id="loo" style="width:auto"> чувствительность leave-one-out (таблица ниже)
+    </label>
+    <p class="hint">Веса — обратная дисперсия; размер квадрата пропорционален весу. Итог — ромб. Всё считается локально.</p>
+  </div>
+  <div class="right">
+    <div class="toolbar">
+      <span class="stat">исследований: <b id="st_k">0</b></span>
+      <span class="stat">итог: <b id="st_pool">—</b></span>
+      <span class="stat">I²: <b id="st_i2">—</b></span>
+      <span class="stat">τ²: <b id="st_tau">—</b></span>
+      <span class="stat">Q: <b id="st_q">—</b></span>
+    </div>
+    <div class="card plotwrap" id="plot"><div class="empty">Вставьте данные слева — график появится здесь.</div></div>
+    <div id="extras"></div>
+    <div class="card"><h3>Абзац «Методы» (черновик)</h3><div class="methods" id="methods">—</div></div>
+  </div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_forest_plot';
+
+function qnorm(p){
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5;r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function pnorm(x){ // Zelen & Severo
+  const t=1/(1+0.2316419*Math.abs(x));
+  const d=0.3989422804014327*Math.exp(-x*x/2);
+  const p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return x>0?1-p:p;
+}
+function lgamma(x){ // Lanczos
+  const g=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);
+  x-=1;let a=0.99999999999980993;const t=x+7.5;
+  for(let i=0;i<8;i++)a+=g[i]/(x+i+1);
+  return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
+}
+function gammp(a,x){ // регуляризованная нижняя неполная гамма P(a,x)
+  if(x<=0)return 0;
+  if(x<a+1){
+    let ap=a,sum=1/a,del=sum;
+    for(let i=0;i<500;i++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-14)break;}
+    return sum*Math.exp(-x+a*Math.log(x)-lgamma(a));
+  }
+  let b=x+1-a,c=1e300,d=1/b,h=d;
+  for(let i=1;i<500;i++){
+    const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;
+    c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;
+    d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-14)break;
+  }
+  return 1-Math.exp(-x+a*Math.log(x)-lgamma(a))*h;
+}
+function pchisq(x,df){
+  if(df<=0)return 1;
+  return Math.min(1,Math.max(0,gammp(df/2,x/2)));
+}
+function tQuantile(p,df){ // Cornish–Fisher
+  const z=qnorm(p),z3=z*z*z,z5=z3*z*z,z7=z5*z*z,z9=z7*z*z;
+  return z+(z3+z)/(4*df)+(5*z5+16*z3+3*z)/(96*df*df)+(3*z7+19*z5+17*z3-15*z)/(384*Math.pow(df,3))+(79*z9+776*z7+1482*z5-1920*z3-945*z)/(92160*Math.pow(df,4));
+}
+function parseNum(s){
+  s=String(s).trim().replace(/\s/g,'');
+  s=s.replace(/,(?=\d{3}(\D|$))/g,'');
+  return parseFloat(s.replace(',','.'));
+}
+function parseData(text){
+  const out=[];
+  text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach((line,li)=>{
+    const p=line.split(/[;\t]|\s*,\s*(?=-?\d)/).map(x=>x.trim());
+    if(li===0&&/study|исслед/i.test(p[0])&&isNaN(parseNum(p[1])))return;
+    if(p.length<4)return;
+    const y=parseNum(p[1]),lo=parseNum(p[2]),hi=parseNum(p[3]);
+    if(!isFinite(y)||!isFinite(lo)||!isFinite(hi)||hi<=lo)return;
+    out.push({name:p[0]||('Study '+(out.length+1)),y,lo,hi,group:p[4]||''});
+  });
+  return out;
+}
+/* пулинг: studies = [{y, v}] -> {pool, se, q, df, tau2, i2, w[], model} */
+function pool(studies,model,z){
+  const k=studies.length;
+  if(!k)return null;
+  const wfe=studies.map(s=>1/s.v);
+  const sumW=wfe.reduce((a,b)=>a+b,0);
+  const fe=studies.reduce((a,s,i)=>a+wfe[i]*s.y,0)/sumW;
+  const Q=studies.reduce((a,s,i)=>a+wfe[i]*(s.y-fe)*(s.y-fe),0);
+  const df=k-1;
+  const C=sumW-studies.reduce((a,s,i)=>a+wfe[i]*wfe[i],0)/sumW;
+  const i2=k>1?Math.max(0,(Q-df)/Q)*100:0;
+  let tau2=0;
+  if(model!=='fe'&&k>1){
+    if(model==='re_dl')tau2=Math.max(0,(Q-df)/C);
+    else{ // REML: корень уравнения правдоподобия методом бисекции
+      const score=t=>{
+        let s1=0,s2=0,swy=0;
+        studies.forEach(s=>{const w=1/(s.v+t);s1+=w;s2+=w*w;swy+=w*s.y;});
+        const mu=swy/s1;
+        let q2=0;
+        studies.forEach(s=>{const w=1/(s.v+t);q2+=w*w*(s.y-mu)*(s.y-mu);});
+        return -0.5*(s1-s2/s1)+0.5*q2;
+      };
+      tau2=Math.max(0,(Q-df)/C);
+      if(score(0)<=0)tau2=0;
+      else{
+        let lo=0,hi=Math.max(tau2,0.1);
+        for(let i=0;i<200&&score(hi)>0;i++)hi*=2;
+        for(let i=0;i<80;i++){
+          const mid=(lo+hi)/2;
+          if(score(mid)>0)lo=mid;else hi=mid;
+        }
+        tau2=(lo+hi)/2;
+      }
+    }
+  }
+  const w=model==='fe'?wfe:studies.map(s=>1/(s.v+tau2));
+  const sw=w.reduce((a,b)=>a+b,0);
+  const mu=studies.reduce((a,s,i)=>a+w[i]*s.y,0)/sw;
+  const se=Math.sqrt(1/sw);
+  return{pool:mu,se,w,q:Q,df,tau2,i2,k,fe};
+}
+function cfg(){
+  const conf=parseFloat($('#conf').value);
+  return{conf,z:qnorm(0.5+conf/2),model:$('#model').value,ratio:$('#measure').value==='ratio',
+    raw:$('#raw').checked,pred:$('#pred').checked,loo:$('#loo').checked,axis:$('#axis').value.trim()||'Эффект'};
+}
+function prepStudies(rows,c){
+  return rows.map(r=>{
+    let y=r.y,lo=r.lo,hi=r.hi;
+    if(c.ratio&&c.raw){
+      if(y<=0||lo<=0||hi<=0)return null;
+      y=Math.log(y);lo=Math.log(lo);hi=Math.log(hi);
+    }
+    const se=(hi-lo)/(2*c.z);
+    if(!(se>0)||y<lo||y>hi)return null;
+    return{name:r.name,group:r.group,y,v:se*se,lo,hi};
+  }).filter(Boolean);
+}
+function fmt(x,d){return x==null||!isFinite(x)?'—':x.toFixed(d==null?3:d);}
+function disp(x,c){return c.ratio?Math.exp(x):x;}
+function niceTicks(lo,hi,c){
+  const span=hi-lo,step0=span/6;
+  const mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  let step=mag;
+  [1,2,2.5,5,10].some(m=>{if(m*mag>=step0){step=m*mag;return true;}return false;});
+  const ticks=[];
+  for(let t=Math.ceil(lo/step)*step;t<=hi+1e-9;t+=step)ticks.push(+t.toFixed(10));
+  return ticks;
+}
+function buildSVG(studies,res,c){
+  // строки: по подгруппам, потом итог(и)
+  const groups=[...new Set(studies.map(s=>s.group))];
+  const lines=[];
+  const hasGroups=groups.length>1||groups[0]!=='';
+  groups.forEach(g=>{
+    if(hasGroups)lines.push({type:'head',text:g||'(без подгруппы)'});
+    studies.filter(s=>s.group===g).forEach(s=>lines.push({type:'study',s}));
+    if(hasGroups&&res.sub&&res.sub[g])lines.push({type:'sub',g,r:res.sub[g]});
+  });
+  lines.push({type:'gap'});
+  lines.push({type:'pool',r:res.all});
+  if(c.pred&&c.model!=='fe'&&res.all.k>2)lines.push({type:'pred',r:res.all});
+  const rowH=26,padT=34,padB=52,leftW=190,rightW=210,W=980;
+  const plotW=W-leftW-rightW;
+  const H=padT+lines.length*rowH+padB;
+  let lo=Math.min(...studies.map(s=>s.lo)),hi=Math.max(...studies.map(s=>s.hi));
+  const pl=res.all.pool-res.all.se*c.z,ph=res.all.pool+res.all.se*c.z;
+  lo=Math.min(lo,pl);hi=Math.max(hi,ph);
+  if(c.pred&&res.predLo!=null){lo=Math.min(lo,res.predLo);hi=Math.max(hi,res.predHi);}
+  const pad=(hi-lo)*0.06||0.5;lo-=pad;hi+=pad;
+  const X=y=>leftW+(y-lo)/(hi-lo)*plotW;
+  const maxW=Math.max(...res.all.w);
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">`;
+  svg+=`<rect width="${W}" height="${H}" fill="#191e26"/>`;
+  const C={text:'#dce3ec',muted:'#8b96a8',line:'#2b3341',acc:'#e0a437',sq:'#5b9bd5'};
+  // нулевая линия
+  const nullY=0;
+  if(nullY>=lo&&nullY<=hi)svg+=`<line x1="${X(nullY)}" y1="${padT-8}" x2="${X(nullY)}" y2="${H-padB+8}" stroke="${C.muted}" stroke-dasharray="4 4" stroke-width="1"/>`;
+  svg+=`<text x="${leftW}" y="20" fill="${C.muted}" font-size="11.5">Исследование</text>`;
+  svg+=`<text x="${W-rightW+12}" y="20" fill="${C.muted}" font-size="11.5">${c.ratio?'Отношение':'Эффект'} [${Math.round(c.conf*100)}% ДИ]</text><text x="${W-14}" y="20" fill="${C.muted}" font-size="11.5" text-anchor="end">Вес</text>`;
+  const totalW=res.all.w.reduce((a,b)=>a+b,0);
+  lines.forEach((ln,i)=>{
+    const y=padT+i*rowH+rowH/2;
+    if(ln.type==='gap')return;
+    if(ln.type==='head'){
+      svg+=`<text x="14" y="${y+4}" fill="${C.acc}" font-size="12.5" font-weight="600">${esc(ln.text)}</text>`;
+      return;
+    }
+    if(ln.type==='study'){
+      const s=ln.s,wi=res.all.w[studies.indexOf(s)];
+      const size=5+8*Math.sqrt(wi/maxW);
+      svg+=`<text x="14" y="${y+4}" fill="${C.text}" font-size="12.5">${esc(s.name)}</text>`;
+      svg+=`<line x1="${X(s.lo)}" y1="${y}" x2="${X(s.hi)}" y2="${y}" stroke="${C.sq}" stroke-width="1.6"/>`;
+      svg+=`<rect x="${X(s.y)-size/2}" y="${y-size/2}" width="${size}" height="${size}" fill="${C.sq}"/>`;
+      svg+=`<text x="${W-rightW+12}" y="${y+4}" fill="${C.text}" font-size="11.5" font-family="Consolas,monospace">${fmt(disp(s.y,c))} [${fmt(disp(s.lo,c))}, ${fmt(disp(s.hi,c))}]</text>`;
+      svg+=`<text x="${W-14}" y="${y+4}" fill="${C.muted}" font-size="11.5" text-anchor="end" font-family="Consolas,monospace">${(wi/totalW*100).toFixed(1)}%</text>`;
+      return;
+    }
+    const r=ln.type==='sub'?ln.r:res.all;
+    let plo,phi,label,fill;
+    if(ln.type==='pred'){
+      plo=res.predLo;phi=res.predHi;label='Предсказательный интервал';fill='#8b96a8';
+    }else{
+      plo=r.pool-r.se*c.z;phi=r.pool+r.se*c.z;
+      label=ln.type==='sub'?('Итог: '+(ln.g||'(без подгруппы)')):(c.model==='fe'?'Итог (фиксированная)':'Итог (случайная, '+($('#model').value==='re_reml'?'REML':'DL')+')');
+      fill=C.acc;
+    }
+    svg+=`<text x="14" y="${y+4}" fill="${fill}" font-size="12.5" font-weight="600">${esc(label)}</text>`;
+    const dh=ln.type==='pred'?5:7;
+    svg+=`<polygon points="${X(plo)},${y} ${X(r.pool)},${y-dh} ${X(phi)},${y} ${X(r.pool)},${y+dh}" fill="${fill}" opacity="${ln.type==='pred'?0.55:1}"/>`;
+    svg+=`<text x="${W-rightW+12}" y="${y+4}" fill="${fill}" font-size="11.5" font-weight="600" font-family="Consolas,monospace">${fmt(disp(r.pool,c))} [${fmt(disp(plo,c))}, ${fmt(disp(phi,c))}]</text>`;
+  });
+  // ось
+  const axY=H-padB+18;
+  svg+=`<line x1="${leftW}" y1="${axY}" x2="${leftW+plotW}" y2="${axY}" stroke="${C.muted}" stroke-width="1"/>`;
+  niceTicks(lo,hi,c).forEach(t=>{
+    const x=X(t);
+    svg+=`<line x1="${x}" y1="${axY}" x2="${x}" y2="${axY+5}" stroke="${C.muted}"/>`;
+    svg+=`<text x="${x}" y="${axY+18}" fill="${C.muted}" font-size="11" text-anchor="middle" font-family="Consolas,monospace">${c.ratio?+(Math.exp(t).toFixed(2)):t}</text>`;
+  });
+  svg+=`<text x="${leftW+plotW/2}" y="${H-6}" fill="${C.muted}" font-size="11.5" text-anchor="middle">${esc(c.axis)}${c.ratio?' (лог-шкала)':''}</text>`;
+  svg+='</svg>';
+  return svg;
+}
+function methodsText(res,c,k){
+  const model=c.model==='fe'?'фиксированной модели (обратная дисперсия)':'модели случайных эффектов';
+  const est=c.model==='re_reml'?'ограниченным максимальным правдоподобием (REML)':c.model==='re_dl'?'методом DerSimonian–Laird':null;
+  let t=`Объединение эффектов выполнено в рамках ${model}`;
+  if(est)t+=`; межисследовательская дисперсия τ² оценена ${est}`;
+  t+=`. Доверительные интервалы — ${Math.round(c.conf*100)}%. Гетерогенность оценена статистикой Q Кохрана (Q = ${fmt(res.all.q,2)}, df = ${res.all.df}, p ${res.pQ<0.001?'< 0.001':'= '+fmt(res.pQ,3)}) и I² = ${fmt(res.all.i2,1)}%`;
+  if(c.model!=='fe')t+=`, τ² = ${fmt(res.all.tau2,4)}`;
+  if(c.pred&&c.model!=='fe'&&res.predLo!=null)t+=`; приведён ${Math.round(c.conf*100)}% предсказательный интервал (t-распределение, df = k−2)`;
+  t+='. Расчёты выполнены инструментом litagent (forest plot).';
+  return t;
+}
+let last=null;
+function render(){
+  save();
+  const c=cfg();
+  const rows=parseData($('#data').value);
+  const studies=prepStudies(rows,c);
+  const box=$('#plot'),ex=$('#extras');
+  if(!studies.length){
+    box.innerHTML='<div class="empty">Вставьте данные слева — график появится здесь. Строки с некорректными значениями пропускаются.</div>';
+    ex.innerHTML='';$('#methods').textContent='—';
+    ['st_k','st_pool','st_i2','st_tau','st_q'].forEach(id=>$('#'+id).textContent=id==='st_k'?'0':'—');
+    last=null;return;
+  }
+  const all=pool(studies,c.model,c.z);
+  const res={all};
+  const groups=[...new Set(studies.map(s=>s.group))];
+  if(groups.length>1||groups[0]!==''){
+    res.sub={};
+    groups.forEach(g=>{res.sub[g]=pool(studies.filter(s=>s.group===g),c.model,c.z);});
+  }
+  res.pQ=pchisq(all.q,all.df);
+  if(c.pred&&c.model!=='fe'&&all.k>2){
+    const t=tQuantile(0.5+c.conf/2,all.k-2);
+    const half=t*Math.sqrt(all.tau2+all.se*all.se);
+    res.predLo=all.pool-half;res.predHi=all.pool+half;
+  }
+  const svg=buildSVG(studies,res,c);
+  box.innerHTML=svg;
+  $('#st_k').textContent=all.k;
+  $('#st_pool').textContent=fmt(disp(all.pool,c))+' ['+fmt(disp(all.pool-all.se*c.z,c))+', '+fmt(disp(all.pool+all.se*c.z,c))+']';
+  $('#st_i2').textContent=fmt(all.i2,1)+'%';
+  $('#st_tau').textContent=c.model==='fe'?'—':fmt(all.tau2,4);
+  $('#st_q').textContent=fmt(all.q,2)+' (p '+(res.pQ<0.001?'<0.001':'='+fmt(res.pQ,3))+')';
+  $('#methods').textContent=methodsText(res,c,all.k);
+  let exHtml='';
+  if(all.i2>50)exHtml+='<div class="card"><div class="note warn">I² = '+fmt(all.i2,1)+'% — гетерогенность существенная. Проверьте различия популяций/доз/дизайна, рассмотрите анализ подгрупп и чувствительность.</div></div>';
+  if(c.loo&&all.k>2){
+    const trs=studies.map((s,i)=>{
+      const sub=studies.filter((_,j)=>j!==i);
+      const r=pool(sub,c.model,c.z);
+      return`<tr><td>${esc(s.name)}</td><td class="num">${fmt(disp(r.pool,c))}</td><td class="num">[${fmt(disp(r.pool-r.se*c.z,c))}, ${fmt(disp(r.pool+r.se*c.z,c))}]</td><td class="num">${fmt(r.i2,1)}%</td></tr>`;
+    }).join('');
+    exHtml+=`<div class="card"><h3>Чувствительность: leave-one-out</h3><table><tr><th>Исключено</th><th>Итог</th><th>ДИ</th><th>I²</th></tr>${trs}</table></div>`;
+  }
+  if(res.sub){
+    const trs=Object.keys(res.sub).map(g=>{
+      const r=res.sub[g];
+      return`<tr><td>${esc(g||'(без подгруппы)')}</td><td class="num">${r.k}</td><td class="num">${fmt(disp(r.pool,c))} [${fmt(disp(r.pool-r.se*c.z,c))}, ${fmt(disp(r.pool+r.se*c.z,c))}]</td><td class="num">${fmt(r.i2,1)}%</td></tr>`;
+    }).join('');
+    exHtml+=`<div class="card"><h3>Подгруппы</h3><table><tr><th>Подгруппа</th><th>k</th><th>Итог [ДИ]</th><th>I²</th></tr>${trs}</table></div>`;
+  }
+  ex.innerHTML=exHtml;
+  last={studies,res,c,svg};
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({data:$('#data').value,measure:$('#measure').value,model:$('#model').value,
+    conf:$('#conf').value,axis:$('#axis').value,raw:$('#raw').checked,pred:$('#pred').checked,loo:$('#loo').checked}));}catch(e){}
+}
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#exp_svg').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  download('forest-plot.svg',last.svg,'image/svg+xml');
+};
+$('#exp_png').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  const img=new Image();
+  const url=URL.createObjectURL(new Blob([last.svg],{type:'image/svg+xml'}));
+  img.onload=()=>{
+    const scale=2;
+    const cv=document.createElement('canvas');
+    cv.width=img.width*scale;cv.height=img.height*scale;
+    const cx=cv.getContext('2d');cx.scale(scale,scale);cx.drawImage(img,0,0);
+    URL.revokeObjectURL(url);
+    cv.toBlob(b=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(b);a.download='forest-plot.png';a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    });
+  };
+  img.src=url;
+};
+$('#exp_csv').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  const{studies,res,c}=last;
+  const escCsv=v=>/[",;\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+  const totalW=res.all.w.reduce((a,b)=>a+b,0);
+  const rows=[['study','group','effect','ci_low','ci_high','weight_pct']];
+  studies.forEach((s,i)=>rows.push([s.name,s.group,fmt(disp(s.y,c)),fmt(disp(s.lo,c)),fmt(disp(s.hi,c)),(res.all.w[i]/totalW*100).toFixed(2)]));
+  rows.push(['POOLED','',fmt(disp(res.all.pool,c)),fmt(disp(res.all.pool-res.all.se*c.z,c)),fmt(disp(res.all.pool+res.all.se*c.z,c)),'100']);
+  rows.push(['I2_pct','',fmt(res.all.i2,1),'','',''],['tau2','',fmt(res.all.tau2,4),'','',''],['Q','',fmt(res.all.q,2),'df',res.all.df,'']);
+  download('forest-plot.csv','\ufeff'+rows.map(r=>r.map(escCsv).join(',')).join('\n'),'text/csv');
+};
+$('#example').onclick=()=>{
+  $('#data').value='Smith 2019; -0.25; -0.55; 0.05; Молодые\nLee 2020; -0.41; -0.70; -0.12; Молодые\nGarcia 2018; -0.10; -0.48; 0.28; Молодые\nIvanov 2021; 0.10; -0.30; 0.50; Пожилые\nChen 2022; -0.62; -0.95; -0.29; Пожилые\nNovak 2020; -0.18; -0.44; 0.08; Пожилые';
+  render();
+};
+$('#clear').onclick=()=>{$('#data').value='';render();};
+let timer=null;
+document.querySelectorAll('textarea,input,select').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    ['data','measure','model','conf','axis'].forEach(k=>{if(s[k]!=null)$('#'+k).value=s[k];});
+    ['raw','pred','loo'].forEach(k=>{if(s[k]!=null)$('#'+k).checked=s[k];});
+  }
+}catch(e){}
+render();
+</script>
+</body>
+</html>

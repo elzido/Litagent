@@ -22,7 +22,9 @@
 - `litagent/modules/` — модульная система в стиле researchgold.org: реестр `api.py` сканирует папки,
   модуль = папка `<id>/` с `manifest.json` (id/title/description/category/features/icon/version) + `index.html`
   (самодостаточный HTML+CSS+JS, всё в браузере). Категории: prisma|search|quality|meta|protocol|other.
-  Встроенные: prisma_flow, picos_builder, search_builder, prisma_scr_checklist.
+  Встроенные (8): prisma_flow (v2: базы, причины исключений), picos_builder, search_builder,
+  prisma_scr_checklist, reference_dedup, effect_convert (Hozo/Luo/Wan), forest_plot (FE/DL/REML,
+  подгруппы, SVG), nos_scale. Математика JS проверялась quickjs-смоуками из /tmp (dev-only, не в репо).
 - `litagent/store.py` — библиотека: index.json, pdf/<источник>/, xml/, supp/, runs/.
 - UI-навигация: Поиск, Библиотека, Запуски (в детали — таблица кандидатов с чекбоксами), Модули, Пресеты, Сайты, Конфиг.
 
@@ -30,5 +32,5 @@
 - Правки минимальные, стиль существующего кода; комментарии редкие, по-русски.
 - Тесты офлайн: моки и loopback-серверы; сеть наружу из среды закрыта (живые API не проверять).
 - Не коммитить: litagent.toml, library/, __pycache__ (все в .gitignore).
-- researchgold.org напрямую недоступен из среды — использовались кэшированные дампы; новые модулы
-  делайте по образцу четырёх встроенных.
+- researchgold.org напрямую недоступен из среды — использовались кэшированные дампы; новые модули
+  делайте по образцу встроенных.
