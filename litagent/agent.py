@@ -45,6 +45,7 @@ class Agent:
         self.started = datetime.datetime.now()
         self.run_id = self.started.strftime("%Y%m%d-%H%M%S")
         self.runlog: list[dict] = []
+        self.found: list[Record] = []                        # все найденные статьи — candidates.json для выборочного скачивания
 
     # ------------------------------------------------------------ пользовательские сайты
     def _attach_custom_sites(self) -> None:
@@ -151,6 +152,13 @@ class Agent:
         return sorted(records, key=lambda r: (-(r.score if r.score is not None else 5.0),
                                               -len(r.sources), -(r.cited_by or 0)))
 
+    def track_found(self, records: list[Record]) -> list[Record]:
+        """Запоминает найденные статьи для candidates.json и возвращает их в порядке релевантности.
+        Дубли по ключам склеиваются — список один и тот же, что в таблице результатов."""
+        merged = dedupe(self.found + list(records))
+        self.found = self.rank(merged)
+        return self.found
+
     # ------------------------------------------------------------ скачивание
     def begin_run(self, mode: str, specs: list[SearchSpec], params: dict) -> Path:
         """Заводит runs/<id>/run.json СРАЗУ: параметры запуска не должны теряться при Ctrl+C/отмене."""
@@ -189,6 +197,11 @@ class Agent:
         self._write_run_meta({"status": "interrupted", "mode": mode, "queries": self.runlog,
                               "specs": [dataclasses.asdict(s) for s in specs],
                               "total_unique": len(records or [])})
+        found = self.track_found(records or [])         # прерванный запуск тоже даёт список для выборочного скачивания
+        if found:
+            (self.lib.root / "runs" / self.run_id / "candidates.json").write_text(
+                json.dumps([{"pk": r.primary_key(), **r.to_dict()} for r in found], ensure_ascii=False, indent=1),
+                encoding="utf-8")
         return self.lib.root / "runs" / self.run_id
 
     def download(self, records: list[Record], max_downloads: int, oa_only: bool = False, pdf_only: bool = False,
@@ -306,6 +319,7 @@ class Agent:
             self.log(("\nКачаю без потолка: углубляю поиск" if unlimited else f"\nНабрано {have} из {target}: углубляю поиск")
                      + f" (доп. раунд {rnd} из {max_rounds})…")
             fresh = more(rnd) or []
+            self.track_found(fresh)
             batch = []
             for r in fresh:
                 ks = r.keys() or [r.primary_key()]
@@ -329,4 +343,5 @@ class Agent:
                 "http": self.client.stats, **(self.params or {}), "status": "done",
                 "mode": mode, "queries": self.runlog, "specs": [dataclasses.asdict(s) for s in specs],
                 "total_unique": len(records), **(extra or {})}
-        return self.lib.write_run(self.run_id, meta, records)
+        self.track_found(records)                       # pdf_only/--count могли отбросить записи — в кандидатах остаются все
+        return self.lib.write_run(self.run_id, meta, records, self.found)

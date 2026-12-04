@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор PRISMA-диаграммы — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);
+  border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);
+  background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.form{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.preview{flex:1;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center}
+fieldset{border:1px solid var(--line);border-radius:9px;margin:0 0 14px;padding:10px 12px 12px}
+legend{padding:0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent2)}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.row label{flex:1;font-size:13px;color:var(--text)}
+.row input[type=number]{width:92px;padding:5px 8px;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;text-align:right}
+.row input[type=text]{flex:2;padding:5px 8px;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:6px;color:var(--text);font-size:13px}
+.row input:focus{outline:none;border-color:var(--accent)}
+.row .calc{width:92px;text-align:right;font-family:var(--mono);font-size:13px;color:var(--muted);
+  padding:5px 8px;background:var(--bg);border:1px dashed var(--line);border-radius:6px}
+.hint{font-size:11.5px;color:var(--muted);margin:2px 0 0}
+.warn{display:none;background:#33230f;border:1px solid var(--accent);color:var(--accent2);
+  border-radius:8px;padding:8px 11px;font-size:12.5px;margin-bottom:12px}
+.warn.show{display:block}
+.check{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}
+.check input{accent-color:var(--accent)}
+.srcrow{display:flex;gap:6px;margin:6px 0}
+.srcrow input[type=text]{flex:1;padding:5px 8px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--text);font-size:13px}
+.srcrow input[type=number]{width:86px;padding:5px 8px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;text-align:right}
+.srcrow input:focus{outline:none;border-color:var(--accent)}
+.srcrow button{padding:3px 9px;font-size:13px;line-height:1}
+select{font:inherit;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--text);padding:5px 8px}
+svg{max-width:100%;height:auto}
+@media(max-width:900px){main{flex-direction:column}.form{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Генератор PRISMA-диаграммы</h1>
+  <span class="sub">PRISMA 2020 · поток отбора исследований</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="csv_in">Импорт CSV</button>
+  <button class="sm" id="csv_tpl">Шаблон CSV</button>
+  <button class="sm" id="share">Ссылка</button>
+  <button class="sm" id="reset">Очистить</button>
+  <button class="sm" id="svg">SVG</button>
+  <button class="primary sm" id="png">PNG</button>
+  <input type="file" id="csv_file" accept=".csv,text/csv" style="display:none">
+</header>
+<main>
+  <div class="form">
+    <div class="warn" id="warn"></div>
+    <fieldset>
+      <legend>Вид диаграммы</legend>
+      <div class="row"><label for="title">Заголовок</label><input type="text" id="title"></div>
+      <div class="row"><label for="palette">Оформление</label>
+        <select id="palette"><option value="color">Цветные фазы</option><option value="gray">Оттенки серого</option></select></div>
+      <div class="check"><input type="checkbox" id="prev_on"><label for="prev_on">Обновление обзора: ветка предыдущих версий</label></div>
+      <div id="prev_rows" style="display:none">
+        <div class="row"><label>Исследований из предыдущих версий</label><input type="number" min="0" id="prev_n"></div>
+        <div class="row"><label>Отчётов по ним</label><input type="number" min="0" id="prev_reports"></div>
+        <div class="row"><label>Всего исследований в обзоре</label><span class="calc" id="c_total">—</span></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Идентификация</legend>
+      <div class="check"><input type="checkbox" id="db_itemize"><label for="db_itemize">Перечислить базы данных по отдельности</label></div>
+      <div id="db_total_row" class="row"><label>Найдено в базах данных</label><input type="number" min="0" id="db_n"></div>
+      <div id="db_list"></div>
+      <button class="sm" id="db_add" style="display:none">+ База данных</button>
+      <div class="check"><input type="checkbox" id="reg_itemize"><label for="reg_itemize">Перечислить регистры по отдельности</label></div>
+      <div id="reg_total_row" class="row"><label>Найдено в регистрах</label><input type="number" min="0" id="reg_n"></div>
+      <div id="reg_list"></div>
+      <button class="sm" id="reg_add" style="display:none">+ Регистр</button>
+      <p class="hint">При детализации итог считается автоматически из перечисленных источников — такую разбивку просят большинство журналов.</p>
+      <fieldset style="margin-top:10px">
+        <legend>Удалено до скрининга</legend>
+        <div class="row"><label>Дубликаты</label><input type="number" min="0" id="rm_dup"></div>
+        <div class="row"><label>Помечено непригодными (автофильтры)</label><input type="number" min="0" id="rm_auto"></div>
+        <div class="row"><label>Удалено по другим причинам</label><input type="number" min="0" id="rm_other"></div>
+      </fieldset>
+      <div class="check"><input type="checkbox" id="other_on"><label for="other_on">Другие методы (сайты, организации, цитирование)</label></div>
+      <div id="other_rows" style="display:none">
+        <div class="row"><label>Найдено другими методами</label><input type="number" min="0" id="other_n"></div>
+        <div class="row"><label>Удалено дублей</label><input type="number" min="0" id="other_rm_dup"></div>
+        <div class="row"><label>Удалено по другим причинам</label><input type="number" min="0" id="other_rm_other"></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Скрининг</legend>
+      <div class="row"><label>Записей прошло скрининг</label><span class="calc" id="c_screened">—</span></div>
+      <p class="hint">Найдено минус удалённое до скрининга.</p>
+      <div class="row"><label>Исключено по заголовку/аннотации</label><input type="number" min="0" id="screen_excl"></div>
+      <div class="row"><label>Отчётов запрошено к получению</label><span class="calc" id="c_sought">—</span></div>
+      <div class="row"><label>Отчётов не получено</label><input type="number" min="0" id="not_retrieved"></div>
+      <div class="row"><label>Отчётов оценено по полному тексту</label><span class="calc" id="c_assessed">—</span></div>
+      <p class="hint">Эти три числа вычисляются из ваших данных: стадии PRISMA 2020 обязаны сходиться. Если число расходится с вашим протоколом — проверьте исходные счётчики.</p>
+      <fieldset style="margin-top:10px">
+        <legend>Причины исключения (полный текст)</legend>
+        <div id="reason_list"></div>
+        <button class="sm" id="reason_add">+ Причина</button>
+        <div class="row"><label>Всего исключено</label><span class="calc" id="c_ft_excl">—</span></div>
+        <div class="row"><label>Свой итог (если отличается)</label><input type="number" min="0" id="ft_excl_override" placeholder="авто"></div>
+        <p class="hint">Итог — сумма причин. Свой итог нужен, только если часть исключений не расписана по причинам.</p>
+      </fieldset>
+    </fieldset>
+    <fieldset>
+      <legend>Включение</legend>
+      <div class="row"><label>Исследований включено в обзор</label><span class="calc" id="c_included">—</span></div>
+      <div class="row"><label>Отчётов по включённым исследованиям</label><input type="number" min="0" id="inc_reports" placeholder="авто"></div>
+      <p class="hint">Оставьте отчёты пустыми — подставится число, оставшееся после исключений.</p>
+      <div class="check"><input type="checkbox" id="meta_on"><label for="meta_on">Показывать отдельный блок мета-анализа</label></div>
+      <div id="meta_rows" style="display:none">
+        <div class="row"><label>Исследований в мета-анализе</label><input type="number" min="0" id="meta_n"></div>
+        <div class="row"><label>Не вошли в мета-анализ</label><span class="calc" id="c_meta_excl">—</span></div>
+      </div>
+    </fieldset>
+    <p class="hint">Всё считается локально в браузере; данные сохраняются между визитами. Кнопка «Ссылка» копирует адрес с вашими числами — удобно поделиться с соавторами.
+    Шаблон: PRISMA 2020 (Page MJ et al., BMJ 2021;372:n71).</p>
+  </div>
+  <div class="preview" id="preview"></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const NUM_IDS=['db_n','reg_n','rm_dup','rm_auto','rm_other','other_n','other_rm_dup','other_rm_other',
+  'screen_excl','not_retrieved','ft_excl_override','inc_reports','meta_n','prev_n','prev_reports'];
+const OPT_IDS=['ft_excl_override','inc_reports'];
+const CHK=['db_itemize','reg_itemize','other_on','meta_on','prev_on'];
+const LS='litagent_module_prisma_flow_v2';
+const DEF_TITLE='PRISMA 2020 — поток отбора исследований';
+const DEF={title:DEF_TITLE,palette:'color',
+  db_n:0,reg_n:0,rm_dup:0,rm_auto:0,rm_other:0,other_n:0,other_rm_dup:0,other_rm_other:0,
+  screen_excl:0,not_retrieved:0,ft_excl_override:'',inc_reports:'',meta_n:0,prev_n:0,prev_reports:0,
+  db_itemize:false,reg_itemize:false,other_on:false,meta_on:false,prev_on:false,
+  dbs:[{name:'PubMed',n:0}],regs:[{name:'ClinicalTrials.gov',n:0}],reasons:[{name:'',n:0}]};
+const EXAMPLE={title:DEF_TITLE,palette:'color',
+  db_n:1240,reg_n:36,rm_dup:310,rm_auto:45,rm_other:12,other_n:28,other_rm_dup:6,other_rm_other:2,
+  screen_excl:713,not_retrieved:22,ft_excl_override:'',inc_reports:74,meta_n:42,prev_n:0,prev_reports:0,
+  db_itemize:true,reg_itemize:false,other_on:true,meta_on:true,prev_on:false,
+  dbs:[{name:'PubMed',n:640},{name:'Embase',n:410},{name:'Cochrane CENTRAL',n:190}],
+  regs:[{name:'ClinicalTrials.gov',n:36}],
+  reasons:[{name:'Не та популяция',n:63},{name:'Не тот исход',n:38},{name:'Не тот дизайн',n:20}]};
+
+/* ---- состояние ---- */
+function num(id){const v=parseInt($('#'+id).value);return Number.isFinite(v)?Math.max(0,v):0;}
+function optNum(id){const raw=$('#'+id).value.trim();if(raw==='')return null;const v=parseInt(raw);return Number.isFinite(v)?Math.max(0,v):null;}
+function readList(sel){
+  return [...document.querySelectorAll(sel+' .srcrow')].map(r=>({
+    name:r.querySelector('input[type=text]').value.trim(),
+    n:Math.max(0,parseInt(r.querySelector('input[type=number]').value)||0)}));
+}
+function state(){
+  const s={title:$('#title').value.trim()||DEF_TITLE,palette:$('#palette').value};
+  NUM_IDS.forEach(id=>{s[id]=OPT_IDS.includes(id)?(optNum(id)??''):num(id);});
+  CHK.forEach(id=>s[id]=$('#'+id).checked);
+  s.dbs=readList('#db_list');s.regs=readList('#reg_list');s.reasons=readList('#reason_list');
+  return s;
+}
+function makeRow(box,name,n){
+  const r=document.createElement('div');r.className='srcrow';
+  r.innerHTML=`<input type="text" placeholder="Название" value="${esc(name)}"><input type="number" min="0" value="${n||0}"><button title="Удалить строку">×</button>`;
+  r.querySelector('button').onclick=()=>{r.remove();refresh();};
+  r.querySelectorAll('input').forEach(i=>i.addEventListener('input',refresh));
+  box.appendChild(r);
+}
+function fillList(sel,items){const box=$(sel);box.innerHTML='';(items||[]).forEach(it=>makeRow(box,it.name||'',it.n||0));}
+function fill(s){
+  $('#title').value=s.title||DEF_TITLE;$('#palette').value=s.palette==='gray'?'gray':'color';
+  NUM_IDS.forEach(id=>$('#'+id).value=(s[id]===''||s[id]==null)?'':s[id]||0);
+  CHK.forEach(id=>$('#'+id).checked=!!s[id]);
+  fillList('#db_list',s.dbs);fillList('#reg_list',s.regs);fillList('#reason_list',s.reasons);
+}
+function normalize(s){
+  const out=Object.assign({},DEF,s);
+  ['dbs','regs','reasons'].forEach(k=>{if(!Array.isArray(out[k])||!out[k].length)out[k]=DEF[k].map(x=>Object.assign({},x));});
+  return out;
+}
+function load(){
+  const h=location.hash;
+  if(h.startsWith('#d=')){try{return normalize(JSON.parse(decodeURIComponent(escape(atob(h.slice(3))))));}catch(e){}}
+  try{const s=JSON.parse(localStorage.getItem(LS));if(s&&typeof s==='object')return normalize(s);}catch(e){}
+  return normalize({});
+}
+
+/* ---- расчёт ---- */
+function calc(s){
+  const dbN=s.db_itemize?s.dbs.reduce((a,b)=>a+(b.n||0),0):s.db_n;
+  const regN=s.reg_itemize?s.regs.reduce((a,b)=>a+(b.n||0),0):s.reg_n;
+  const idTotal=dbN+regN;
+  const removed=s.rm_dup+s.rm_auto+s.rm_other;
+  const screened=Math.max(0,idTotal-removed);
+  const sought=Math.max(0,screened-s.screen_excl);
+  const assessed=Math.max(0,sought-s.not_retrieved);
+  const reasonsSum=s.reasons.reduce((a,b)=>a+(b.n||0),0);
+  const ftExcl=s.ft_excl_override===''?reasonsSum:s.ft_excl_override;
+  const included=Math.max(0,assessed-ftExcl);
+  const reports=s.inc_reports===''?included:s.inc_reports;
+  const otherScreened=Math.max(0,s.other_n-s.other_rm_dup-s.other_rm_other);
+  const metaExcl=Math.max(0,included-s.meta_n);
+  const total=included+(s.prev_on?s.prev_n:0);
+  const totalReports=reports+(s.prev_on?s.prev_reports:0);
+  const warn=[];
+  if(removed>idTotal)warn.push('Удалено до скрининга больше, чем найдено.');
+  if(s.screen_excl>screened)warn.push('Исключено на скрининге больше, чем прошло скрининг.');
+  if(s.not_retrieved>sought)warn.push('Не получено больше отчётов, чем запрошено.');
+  if(ftExcl>assessed)warn.push('Исключено по полному тексту больше, чем оценено.');
+  if(s.ft_excl_override!==''&&reasonsSum>0&&s.ft_excl_override!==reasonsSum)warn.push('Свой итог исключений не равен сумме причин ('+reasonsSum+').');
+  if(s.meta_on&&s.meta_n>included)warn.push('В мета-анализе больше исследований, чем включено в обзор.');
+  if(s.other_on&&s.other_rm_dup+s.other_rm_other>s.other_n)warn.push('В «других методах» удалено больше, чем найдено.');
+  return {dbN,regN,idTotal,removed,screened,sought,assessed,ftExcl,included,reports,otherScreened,metaExcl,total,totalReports,warn};
+}
+
+/* ---- SVG ---- */
+const INK='#20242b',MUT='#5a6272',LINE='#c9ced8',BOX='#ffffff';
+const PALETTES={
+  color:{id:'#eef4fb',scr:'#fdf6e8',inc:'#eef8ef',side:'#f6f7f9',stage:'#f2f4f8'},
+  gray:{id:'#f4f5f7',scr:'#eceef1',inc:'#e4e7eb',side:'#f6f7f9',stage:'#eceef1'}
+};
+const LH=17,PADT=12,PADB=10;
+const boxH=lines=>PADT+lines.length*LH+PADB;
+function box(x,y,w,lines,fill){
+  const h=boxH(lines);let t='';
+  lines.forEach((ln,i)=>{
+    const bold=i===0;
+    t+=`<text x="${x+w/2}" y="${y+PADT+11+i*LH}" text-anchor="middle" font-size="12.5" font-weight="${bold?700:400}" fill="${bold?INK:MUT}">${esc(ln)}</text>`;
+  });
+  return {svg:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill||BOX}" stroke="${LINE}" stroke-width="1.2"/>`+t,h};
+}
+function arrow(x1,y1,x2,y2){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="1.4" marker-end="url(#ah)"/>`;}
+function render(s){
+  const c=calc(s),pal=PALETTES[s.palette]||PALETTES.color;
+  const W=1040,pad=22,stageW=56;
+  const x1=pad+stageW+26,w1=350,gap=60,x2=x1+w1+gap,w2=350;
+  const cx1=x1+w1/2,cx2=x2+w2/2;
+  const parts=[],arr=[];
+  let y=84;
+  const idTop=y;
+
+  /* идентификация */
+  const idLines=['Записи из баз данных и регистров*'];
+  if(s.db_itemize){s.dbs.forEach(d=>idLines.push(`${d.name||'База'} (n = ${d.n||0})`));}
+  else idLines.push(`Базы данных (n = ${c.dbN})`);
+  if(s.reg_itemize){s.regs.forEach(r=>idLines.push(`${r.name||'Регистр'} (n = ${r.n||0})`));}
+  else idLines.push(`Регистры (n = ${c.regN})`);
+  const idB=box(x1,y,w1,idLines,pal.id);parts.push(idB.svg);
+  const rmLines=['Удалено до скрининга:',`дубликаты (n = ${s.rm_dup})`,`помечено автофильтрами (n = ${s.rm_auto})`,`другие причины (n = ${s.rm_other})`];
+  const rmB=box(x2,y,w2,rmLines,pal.side);parts.push(rmB.svg);
+  arr.push(arrow(x1+w1,y+Math.min(idB.h,rmB.h)/2,x2,y+Math.min(idB.h,rmB.h)/2));
+  const dbBottom=y+idB.h;
+
+  /* другие методы */
+  let otherBottom=null;
+  if(s.other_on){
+    const oy=Math.max(dbBottom,y+rmB.h)+44;
+    const oB=box(x1,oy,w1,['Записи из других методов',`(n = ${s.other_n})`],pal.id);parts.push(oB.svg);
+    const orB=box(x2,oy,w2,['Удалено до скрининга:',`дубликаты (n = ${s.other_rm_dup})`,`другие причины (n = ${s.other_rm_other})`],pal.side);parts.push(orB.svg);
+    arr.push(arrow(x1+w1,oy+Math.min(oB.h,orB.h)/2,x2,oy+Math.min(oB.h,orB.h)/2));
+    otherBottom=oy+oB.h;
+  }
+  const idEnd=Math.max(dbBottom,otherBottom||0,y+rmB.h);
+
+  /* скрининг */
+  y=idEnd+46;
+  const scrTop=y;
+  const scB=box(x1,y,w1,['Записи, прошедшие скрининг',`(n = ${c.screened})`],pal.scr);parts.push(scB.svg);
+  arr.push(arrow(cx1,dbBottom,cx1,y));
+  const exB=box(x2,y,w2,['Записи исключены**',`(n = ${s.screen_excl})`],pal.side);parts.push(exB.svg);
+  arr.push(arrow(x1+w1,y+Math.min(scB.h,exB.h)/2,x2,y+Math.min(scB.h,exB.h)/2));
+  y+=scB.h+42;
+  const soB=box(x1,y,w1,['Отчёты запрошены к получению',`(n = ${c.sought})`],pal.scr);parts.push(soB.svg);
+  arr.push(arrow(cx1,y-42,cx1,y));
+  const nrB=box(x2,y,w2,['Отчёты не получены',`(n = ${s.not_retrieved})`],pal.side);parts.push(nrB.svg);
+  arr.push(arrow(x1+w1,y+Math.min(soB.h,nrB.h)/2,x2,y+Math.min(soB.h,nrB.h)/2));
+  y+=soB.h+42;
+  const asB=box(x1,y,w1,['Отчёты оценены по полному тексту',`(n = ${c.assessed})`],pal.scr);parts.push(asB.svg);
+  arr.push(arrow(cx1,y-42,cx1,y));
+  const ftLines=[`Отчёты исключены (n = ${c.ftExcl}):`];
+  const named=s.reasons.filter(r=>r.name||r.n);
+  if(named.length)named.forEach(r=>ftLines.push(`${r.name||'причина'} (n = ${r.n||0})`));
+  else ftLines.push('причины укажите в списке слева');
+  const ftB=box(x2,y,w2,ftLines,pal.side);parts.push(ftB.svg);
+  arr.push(arrow(x1+w1,y+Math.min(asB.h,ftB.h)/2,x2,y+Math.min(asB.h,ftB.h)/2));
+  let mainBottom=y+asB.h;
+  const scrEnd=Math.max(mainBottom,y+ftB.h);
+
+  /* другие методы: свой поток → слияние перед включением */
+  let mergeY=null,mergeX=cx1;
+  if(s.other_on){
+    let oy=otherBottom+44;
+    const osB=box(x1,oy,w1,['Записи, прошедшие скрининг',`(n = ${c.otherScreened})`],pal.scr);parts.push(osB.svg);
+    arr.push(arrow(cx1,otherBottom,cx1,oy));
+    oy+=osB.h+42;
+    const os2B=box(x1,oy,w1,['Отчёты других методов оценены','вместе с основным потоком'],pal.scr);parts.push(os2B.svg);
+    arr.push(arrow(cx1,oy-42,cx1,oy));
+    mainBottom=Math.max(mainBottom,oy+os2B.h);
+    mergeY=Math.max(mainBottom,scrEnd)+26;
+    mergeX=cx1+w1*0.28;
+    arr.push(`<path d="M ${cx1} ${oy+os2B.h} L ${cx1} ${mergeY} L ${mergeX} ${mergeY}" fill="none" stroke="${INK}" stroke-width="1.4"/>`);
+  }
+
+  /* включение */
+  y=Math.max(mainBottom,scrEnd)+(s.other_on?66:46);
+  const incTop=y;
+  const incB=box(x1,y,w1,['Исследования включены в обзор',`(n = ${c.included} исследований,`,`отчётов: n = ${c.reports})`],pal.inc);parts.push(incB.svg);
+  arr.push(arrow(mergeX,mergeY||mainBottom,mergeX,y));
+  let incEnd=y+incB.h;
+  let prevBottom=null;
+  if(s.meta_on){
+    const mB=box(x2,y,w2,['Исследования в мета-анализе',`(n = ${s.meta_n})`,`не вошли: n = ${c.metaExcl}`],pal.side);parts.push(mB.svg);
+    arr.push(arrow(x1+w1,y+Math.min(incB.h,mB.h)/2,x2,y+Math.min(incB.h,mB.h)/2));
+    incEnd=Math.max(incEnd,y+mB.h);
+    prevBottom=y+mB.h;
+  }
+  if(s.prev_on){
+    const pY=(prevBottom==null?y:prevBottom+34);
+    const pB=box(x2,pY,w2,['Исследования из предыдущих версий',`(n = ${s.prev_n}, отчётов: ${s.prev_reports})`],pal.inc);parts.push(pB.svg);
+    const ty=incEnd+40;
+    const tB=box(x1,ty,w1,['Всего исследований в обзоре',`(n = ${c.total} исследований,`,`отчётов: n = ${c.totalReports})`],pal.inc);parts.push(tB.svg);
+    arr.push(arrow(cx1,incEnd,cx1,ty));
+    arr.push(`<path d="M ${cx2} ${pY+pB.h} L ${cx2} ${ty+tB.h/2} L ${x1+w1} ${ty+tB.h/2}" fill="none" stroke="${INK}" stroke-width="1.4" marker-end="url(#ah)"/>`);
+    incEnd=ty+tB.h;
+  }
+
+  const H=incEnd+92;
+  const stage=(yy,hh,text)=>`<rect x="${pad}" y="${yy}" width="${stageW}" height="${hh}" rx="6" fill="${pal.stage}" stroke="${LINE}"/>`+
+    `<text transform="translate(${pad+stageW/2+4} ${yy+hh/2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">${esc(text)}</text>`;
+  const head=`<text x="${pad}" y="30" font-size="15" font-weight="700" fill="${INK}">${esc(s.title)}</text>`;
+  const colHead=s.other_on?
+    `<text x="${cx1}" y="${idTop-12}" text-anchor="middle" font-size="12.5" font-weight="650" fill="${INK}">Базы данных и регистры</text>`+
+    `<text x="${cx2}" y="${idTop-12}" text-anchor="middle" font-size="12.5" font-weight="650" fill="${MUT}">Удалённые записи</text>`:'';
+  const foot1='* По возможности укажите число записей из каждой базы и регистра отдельно, а не только общий итог.';
+  const foot2='** Если использовались автофильтры, укажите, сколько записей исключено человеком и сколько — автоматически.';
+  const foot3='Составлено в litagent · генератор PRISMA-диаграмм. Шаблон: Page MJ et al. (2021) BMJ 372:n71.';
+  return `<svg id="flowsvg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">`+
+    `<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="${INK}"/></marker></defs>`+
+    `<rect width="${W}" height="${H}" fill="#ffffff"/>`+head+colHead+
+    stage(idTop-16,idEnd-idTop+30,'Идентификация')+
+    stage(scrTop-16,scrEnd-scrTop+30,'Скрининг')+
+    stage(incTop-16,incEnd-incTop+30,'Включение')+
+    arr.join('')+parts.join('')+
+    `<text x="${pad}" y="${H-56}" font-size="10.5" fill="${MUT}">${esc(foot1)}</text>`+
+    `<text x="${pad}" y="${H-40}" font-size="10.5" fill="${MUT}">${esc(foot2)}</text>`+
+    `<text x="${pad}" y="${H-18}" font-size="10.5" fill="${MUT}">${esc(foot3)}</text>`+
+    '</svg>';
+}
+
+/* ---- CSV ---- */
+const CSV_KEYS=['db_n','reg_n','rm_dup','rm_auto','rm_other','other_n','other_rm_dup','other_rm_other',
+  'screen_excl','not_retrieved','ft_excl_override','inc_reports','meta_n','prev_n','prev_reports'];
+function csvTemplate(){
+  let out='field,value\n';CSV_KEYS.forEach(k=>out+=k+',\n');
+  out+='# Списки — отдельные секции с заголовком dbs / regs / reasons и строками name,n\n';
+  out+='dbs\nPubMed,0\nEmbase,0\nregs\nClinicalTrials.gov,0\nreasons\nНе та популяция,0\n';
+  return out;
+}
+function parseCSV(text){
+  const s=normalize({});const lists={dbs:[],regs:[],reasons:[]};let section=null;
+  text.split(/\r?\n/).forEach(line=>{
+    const t=line.trim();if(!t)return;
+    const low=t.replace(/^#\s*/,'').toLowerCase();
+    if(low.startsWith('#'))return;
+    if(['dbs','regs','reasons'].includes(low)){section=low;return;}
+    const cells=t.split(/[,;\t]/).map(x=>x.trim().replace(/^"|"$/g,''));
+    if(section){if(cells[0]&&cells[0].toLowerCase()!=='name')lists[section].push({name:cells[0],n:Math.max(0,parseInt(cells[1])||0)});return;}
+    const key=cells[0].toLowerCase();
+    if(CSV_KEYS.includes(key)){const v=parseInt(cells[1]);if(Number.isFinite(v))s[key]=Math.max(0,v);}
+    else if(key==='title'&&cells[1])s.title=cells[1];
+  });
+  if(lists.dbs.length){s.dbs=lists.dbs;s.db_itemize=true;}
+  if(lists.regs.length){s.regs=lists.regs;s.reg_itemize=true;}
+  if(lists.reasons.length)s.reasons=lists.reasons;
+  return s;
+}
+
+/* ---- UI ---- */
+function refresh(){
+  const s=state(),c=calc(s);
+  $('#c_screened').textContent=c.screened;
+  $('#c_sought').textContent=c.sought;
+  $('#c_assessed').textContent=c.assessed;
+  $('#c_ft_excl').textContent=c.ftExcl;
+  $('#c_included').textContent=c.included;
+  $('#c_meta_excl').textContent=c.metaExcl;
+  $('#c_total').textContent=c.total;
+  $('#db_total_row').style.display=s.db_itemize?'none':'';
+  $('#reg_total_row').style.display=s.reg_itemize?'none':'';
+  $('#db_list').style.display=s.db_itemize?'':'none';
+  $('#reg_list').style.display=s.reg_itemize?'':'none';
+  $('#db_add').style.display=s.db_itemize?'':'none';
+  $('#reg_add').style.display=s.reg_itemize?'':'none';
+  $('#other_rows').style.display=s.other_on?'':'none';
+  $('#meta_rows').style.display=s.meta_on?'':'none';
+  $('#prev_rows').style.display=s.prev_on?'':'none';
+  const w=$('#warn');
+  w.classList.toggle('show',c.warn.length>0);
+  w.innerHTML=c.warn.map(esc).join('<br>');
+  $('#preview').innerHTML=render(s);
+  try{localStorage.setItem(LS,JSON.stringify(s));}catch(e){}
+}
+function download(name,blob){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#svg').onclick=()=>download('prisma-2020-flow.svg',new Blob([render(state())],{type:'image/svg+xml'}));
+$('#png').onclick=()=>{
+  const svg=render(state());
+  const img=new Image();
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  img.onload=()=>{
+    const scale=3;
+    const cv=document.createElement('canvas');
+    cv.width=img.width*scale;cv.height=img.height*scale;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    cv.toBlob(b=>download('prisma-2020-flow.png',b),'image/png');
+  };
+  img.onerror=()=>alert('Не удалось отрисовать PNG — скачайте SVG.');
+  img.src=url;
+};
+$('#example').onclick=()=>{fill(normalize(EXAMPLE));refresh();};
+$('#reset').onclick=()=>{fill(normalize({}));history.replaceState(null,'',location.pathname);refresh();};
+$('#csv_tpl').onclick=()=>download('prisma-template.csv',new Blob(['\ufeff'+csvTemplate()],{type:'text/csv'}));
+$('#csv_in').onclick=()=>$('#csv_file').click();
+$('#csv_file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{fill(parseCSV(await f.text()));refresh();}catch(err){alert('Не удалось разобрать CSV: '+err.message);}
+  e.target.value='';
+};
+$('#share').onclick=async()=>{
+  const enc=btoa(unescape(encodeURIComponent(JSON.stringify(state()))));
+  const url=location.origin+location.pathname+'#d='+enc;
+  try{await navigator.clipboard.writeText(url);$('#share').textContent='Скопировано ✓';setTimeout(()=>$('#share').textContent='Ссылка',1500);}
+  catch(e){prompt('Скопируйте ссылку:',url);}
+};
+$('#db_add').onclick=()=>{makeRow($('#db_list'),'',0);refresh();};
+$('#reg_add').onclick=()=>{makeRow($('#reg_list'),'',0);refresh();};
+$('#reason_add').onclick=()=>{makeRow($('#reason_list'),'',0);refresh();};
+NUM_IDS.concat(['title']).forEach(id=>$('#'+id).addEventListener('input',refresh));
+CHK.forEach(id=>$('#'+id).addEventListener('change',refresh));
+$('#palette').addEventListener('change',refresh);
+fill(load());refresh();
+</script>
+</body>
+</html>

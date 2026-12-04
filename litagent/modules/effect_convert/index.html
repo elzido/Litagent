@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Медиана/IQR → среднее/SD — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Медиана/IQR → среднее/SD</h1>
+  <span class="sub">Wan 2014 · Luo 2018 · Hozo 2005</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="export">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <div class="tabs">
+      <button id="tab_single" class="on">Один пересчёт</button>
+      <button id="tab_batch">Пакетный режим</button>
+    </div>
+    <div id="single">
+      <div class="tabs">
+        <button data-sc="s1" class="on">Медиана + диапазон</button>
+        <button data-sc="s2">Медиана + IQR</button>
+        <button data-sc="s3">Оба</button>
+      </div>
+      <p class="hint" id="sc_hint">Сценарий 1: в статье есть медиана, минимум, максимум и n.</p>
+      <div class="row2">
+        <div><label class="f">Медиана (m)</label><input type="number" id="m" step="any"></div>
+        <div><label class="f">Размер выборки (n)</label><input type="number" id="n" step="1" min="2"></div>
+      </div>
+      <div id="f_range">
+        <div class="row2">
+          <div><label class="f">Минимум (a)</label><input type="number" id="a" step="any"></div>
+          <div><label class="f">Максимум (b)</label><input type="number" id="b" step="any"></div>
+        </div>
+      </div>
+      <div id="f_iqr" style="display:none">
+        <div class="row2">
+          <div><label class="f">Q1 (25-й перцентиль)</label><input type="number" id="q1" step="any"></div>
+          <div><label class="f">Q3 (75-й перцентиль)</label><input type="number" id="q3" step="any"></div>
+        </div>
+      </div>
+      <label class="f">Или вставьте, как напечатано в статье</label>
+      <input type="text" id="paste" placeholder="например: 45 (32–58), n = 61">
+      <p class="hint">Распознаются шаблоны «m (a–b)», «m (q1–q3)», «n = …»; запятая внутри числа — десятичная, если после неё не ровно три цифры.</p>
+    </div>
+    <div id="batch" style="display:none">
+      <p class="hint" style="margin:0 0 8px">Одна строка — одна группа. Формат:<br>
+      <b>название; n; медиана; min; max; q1; q3</b> — пустые ячейки пропускайте (нужен хотя бы диапазон или IQR). Первая строка может быть заголовком.</p>
+      <textarea id="batch_input" placeholder="Группа A; 61; 45; 12; 98; 32; 58&#10;Группа B; 44; 30; ; ; 22; 41"></textarea>
+    </div>
+    <p class="hint">Метод выбирается автоматически по доступным данным и n; проверка асимметрии предупреждает, когда нормальное приближение сомнительно. Ничего не отправляется на сервер.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Заполните поля слева — оценка среднего и SD появится здесь.</div></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_effect_convert';
+const Z={s1:null,s2:null,s3:null};
+
+/* ---- статистические помощники ---- */
+function qnorm(p){
+  // Acklam: точность ~1e-9, достаточно для весов Wan/Luo
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425;
+  let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5;r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function xi(n){return 2*qnorm((n-0.375)/(n+0.25));}
+function eta(n){return 2*qnorm((0.75*n-0.125)/(n+0.25));}
+
+/* ---- пересчёты (чистые функции) ---- */
+function convert(inp){
+  const n=inp.n,m=inp.m,a=inp.a,b=inp.b,q1=inp.q1,q3=inp.q3;
+  const hasR=a!=null&&b!=null,hasQ=q1!=null&&q3!=null;
+  if(!(n>=2&&m!=null&&(hasR||hasQ)))return null;
+  if(hasR&&!(a<=m&&m<=b))return{err:'Должно выполняться минимум ≤ медиана ≤ максимум.'};
+  if(hasQ&&!(q1<=m&&m<=q3))return{err:'Должно выполняться Q1 ≤ медиана ≤ Q3.'};
+  if(hasR&&hasQ&&!(a<=q1&&q3<=b))return{err:'Квартили должны лежать внутри диапазона.'};
+  let mean,sd,meanM,sdM,sc;
+  if(hasR&&hasQ){
+    sc='S3: медиана + IQR + диапазон';
+    const w=n>=40?0.5:(2.2/(2.2+Math.pow(n,0.75)));
+    mean=w*(a+2*m+b)/4+(1-w)*m;
+    meanM='mean ≈ w·(a+2m+b)/4 + (1−w)·m,  w = '+w.toFixed(3);
+    sd=0.5*((b-a)/xi(n)+(q3-q1)/eta(n));
+    sdM='SD ≈ ½·[(b−a)/ξ(n) + (q3−q1)/η(n)]';
+  }else if(hasQ){
+    sc='S2: медиана + IQR';
+    mean=(q1+m+q3)/3;
+    meanM='mean ≈ (q1 + m + q3)/3  (Luo et al., 2018)';
+    sd=(q3-q1)/eta(n);
+    sdM='SD ≈ (q3−q1)/η(n),  η(n) = 2·Φ⁻¹((0.75n−0.125)/(n+0.25))  (Wan et al., 2014)';
+  }else{
+    sc='S1: медиана + диапазон';
+    if(n<=15){
+      mean=(a+2*m+b)/4; // для малых n среднее по-прежнему (a+2m+b)/4; SD — Hozo
+      meanM='mean ≈ (a + 2m + b)/4';
+      const v=(a*a+2*a*m+2*m*m+2*m*b+b*b)/8-(a+2*m+b)*(a+2*m+b)/16;
+      sd=Math.sqrt(Math.max(0,v));
+      sdM='SD ≈ √[(a²+2am+2m²+2mb+b²)/8 − (a+2m+b)²/16]  (Hozo et al., 2005; при n≤15)';
+    }else if(n<=70){
+      mean=(a+2*m+b)/4;
+      meanM='mean ≈ (a + 2m + b)/4  (Hozo/Luo; при 15<n≤70 близко к медиане)';
+      sd=(b-a)/4;
+      sdM='SD ≈ (b−a)/4  (Hozo et al., 2005; 15<n≤70)';
+    }else{
+      mean=(a+2*m+b)/4;
+      meanM='mean ≈ (a + 2m + b)/4  (Luo et al., 2018)';
+      sd=(b-a)/xi(n);
+      sdM='SD ≈ (b−a)/ξ(n),  ξ(n) = 2·Φ⁻¹((n−0.375)/(n+0.25))  (Wan et al., 2014)';
+    }
+  }
+  // проверка асимметрии (Shi et al., 2020): нормальность под вопросом при сильном перекосе
+  const warns=[];
+  if(hasR){
+    const skew=(a+b-2*m)/(b-a||1e-12);
+    if(Math.abs(skew)>0.3)warns.push({level:'warn',text:'Данные заметно асимметричны (медиана смещена от середины диапазона на '+(Math.abs(skew)*100).toFixed(0)+'% полуразмаха). Пересчёт по нормальному распределению может быть ненадёжен — рассмотрите методы для скошенных данных или исключите группу из пулинга.'});
+  }
+  if(hasQ){
+    const skewQ=(q1+q3-2*m)/(q3-q1||1e-12);
+    if(Math.abs(skewQ)>0.5)warns.push({level:'warn',text:'Квартили асимметричны относительно медианы — нормальное приближение сомнительно.'});
+  }
+  if(n<15)warns.push({level:'warn',text:'Малая выборка (n<15): приближения Hozo грубые, интерпретируйте осторожно.'});
+  return{sc,mean,sd,meanM,sdM,warns,n,m};
+}
+
+/* ---- вставка «как в статье» ---- */
+function parseNum(s){
+  s=String(s).trim().replace(/\s/g,'');
+  s=s.replace(/,(?=\d{3}(\D|$))/g,'');
+  return parseFloat(s.replace(',','.'));
+}
+function parsePaste(text,sc){
+  const t=text.replace(/[−–—]/g,'-').replace(/\u00a0/g,' ');
+  const nMatch=t.match(/n\s*[=:]\s*(\d+)/i);
+  const rng=t.match(/(-?[\d.,]+)\s*\(\s*(-?[\d.,]+)\s*-\s*(-?[\d.,]+)\s*\)/);
+  if(!rng)return null;
+  const out={m:parseNum(rng[1]),n:nMatch?parseInt(nMatch[1],10):null};
+  if(sc==='s2'){out.q1=parseNum(rng[2]);out.q3=parseNum(rng[3]);}
+  else{out.a=parseNum(rng[2]);out.b=parseNum(rng[3]);}
+  return out;
+}
+
+/* ---- пакетный разбор ---- */
+function parseBatch(text){
+  const out=[];
+  text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach((line,li)=>{
+    const parts=line.split(/[;\t]|\s*,\s*/).map(x=>x.trim());
+    if(li===0&&isNaN(parseNum(parts[1]||''))&&isNaN(parseNum(parts[2]||'')))return;
+    const name=parts[0]||('Группа '+(out.length+1));
+    const num=i=>{const v=parts[i];return v==null||v===''?null:parseNum(v);};
+    out.push({name,n:num(1),m:num(2),a:num(3),b:num(4),q1:num(5),q3:num(6)});
+  });
+  return out;
+}
+
+/* ---- UI ---- */
+let scenario='s1',mode='single';
+const SC_HINT={s1:'Сценарий 1: в статье есть медиана, минимум, максимум и n.',
+  s2:'Сценарий 2: в статье есть медиана, квартили Q1/Q3 и n.',
+  s3:'Сценарий 3: есть и диапазон, и квартили — точность выше.'};
+function readSingle(){
+  const val=id=>{const v=$('#'+id).value.trim();return v===''?null:parseNum(v);};
+  const r={n:val('n'),m:val('m')};
+  if(scenario!=='s2'){r.a=val('a');r.b=val('b');}
+  if(scenario!=='s1'){r.q1=val('q1');r.q3=val('q3');}
+  return r;
+}
+function fmt(x){return x==null||!isFinite(x)?'—':(Math.abs(x)>=1000?x.toFixed(1):x.toFixed(3));}
+function renderSingle(){
+  const r=convert(readSingle());
+  const box=$('#out');
+  if(!r){box.innerHTML='<div class="empty">Заполните медиану, n и диапазон или квартили.</div>';return;}
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';return;}
+  box.innerHTML=`<div class="card"><h3>${esc(r.sc)} · n = ${r.n}</h3>
+    <div class="big">
+      <div class="res"><b>${fmt(r.mean)}</b><span>оценка среднего</span></div>
+      <div class="res"><b>${fmt(r.sd)}</b><span>оценка SD</span></div>
+    </div>
+    <div class="formula">${esc(r.meanM)}\n${esc(r.sdM)}</div>
+    ${r.warns.map(w=>'<div class="note warn">'+esc(w.text)+'</div>').join('')}
+    <div class="note">Используйте эти значения в мета-анализе вместе с исходным n = ${r.n}. В разделе «Методы» укажите метод пересчёта и ссылки: Wan et al., BMC Med Res Methodol 2014;14:135; Luo et al., Stat Methods Med Res 2018;27(6):1830–1842; Hozo et al., BMC Med Res Methodol 2005;5:13.</div>
+  </div>`;
+}
+function renderBatch(){
+  const rows=parseBatch($('#batch_input').value);
+  const box=$('#out');
+  if(!rows.length){box.innerHTML='<div class="empty">Вставьте строки слева — таблица оценок появится здесь.</div>';return;}
+  const trs=rows.map(row=>{
+    const r=convert(row);
+    if(!r)return`<tr><td>${esc(row.name)}</td><td colspan="4" style="color:var(--bad)">недостаточно данных</td></tr>`;
+    if(r.err)return`<tr><td>${esc(row.name)}</td><td colspan="4" style="color:var(--bad)">${esc(r.err)}</td></tr>`;
+    return`<tr><td>${esc(row.name)}</td><td class="num">${r.n}</td><td class="num">${fmt(r.mean)}</td><td class="num">${fmt(r.sd)}</td><td>${esc(r.sc.split(':')[0])}${r.warns.length?' ⚠':''}</td></tr>`;
+  }).join('');
+  box.innerHTML=`<div class="card"><h3>Оценки по группам</h3>
+    <table><tr><th>Группа</th><th>n</th><th>Среднее</th><th>SD</th><th>Сценарий</th></tr>${trs}</table>
+    <p class="hint">⚠ — есть предупреждение (асимметрия или малая выборка); проверьте группу в одиночном режиме.</p></div>`;
+}
+function render(){mode==='single'?renderSingle():renderBatch();save();}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({scenario,mode,
+    single:{m:$('#m').value,n:$('#n').value,a:$('#a').value,b:$('#b').value,q1:$('#q1').value,q3:$('#q3').value},
+    batch:$('#batch_input').value}));}catch(e){}
+}
+function setScenario(sc){
+  scenario=sc;
+  document.querySelectorAll('[data-sc]').forEach(b=>b.classList.toggle('on',b.dataset.sc===sc));
+  $('#f_range').style.display=sc==='s2'?'none':'';
+  $('#f_iqr').style.display=sc==='s1'?'none':'';
+  $('#sc_hint').textContent=SC_HINT[sc];
+  render();
+}
+function setMode(m){
+  mode=m;
+  $('#tab_single').classList.toggle('on',m==='single');
+  $('#tab_batch').classList.toggle('on',m==='batch');
+  $('#single').style.display=m==='single'?'':'none';
+  $('#batch').style.display=m==='batch'?'':'none';
+  render();
+}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#export').onclick=()=>{
+  const head='group,n,mean_est,sd_est,scenario,warnings';
+  let rows=[];
+  if(mode==='single'){
+    const r=convert(readSingle());
+    if(!r||r.err)return alert('Заполните корректные данные для пересчёта.');
+    rows=[['Группа',r.n,fmt(r.mean),fmt(r.sd),r.sc,r.warns.map(w=>w.text).join(' | ')]];
+  }else{
+    parseBatch($('#batch_input').value).forEach(row=>{
+      const r=convert(row);
+      if(r&&!r.err)rows.push([row.name,r.n,fmt(r.mean),fmt(r.sd),r.sc,r.warns.map(w=>w.text).join(' | ')]);
+    });
+    if(!rows.length)return alert('Нет групп с корректными данными.');
+  }
+  download('mean-sd-estimates.csv',[head,...rows.map(r=>r.map(csvEscape).join(','))].join('\n'));
+};
+$('#example').onclick=()=>{
+  if(mode==='batch'){
+    $('#batch_input').value='Группа A; 61; 45; 12; 98; 32; 58\nГруппа B; 44; 30; ; ; 22; 41\nГруппа C; 12; 8; 2; 40; ; \nГруппа D; 200; 10; 1; 150; ; ';
+  }else{
+    setScenario('s3');
+    $('#m').value=45;$('#n').value=61;$('#a').value=12;$('#b').value=98;$('#q1').value=32;$('#q3').value=58;
+  }
+  render();
+};
+$('#clear').onclick=()=>{
+  ['m','n','a','b','q1','q3','paste','batch_input'].forEach(id=>$('#'+id).value='');
+  render();
+};
+$('#paste').addEventListener('change',()=>{
+  const p=parsePaste($('#paste').value,scenario==='s1'?'s1':'s2');
+  if(!p)return;
+  $('#m').value=p.m;
+  if(p.n!=null)$('#n').value=p.n;
+  if(scenario==='s1'){if(p.a!=null)$('#a').value=p.a;if(p.b!=null)$('#b').value=p.b;}
+  else{if(p.q1!=null)$('#q1').value=p.q1;if(p.q3!=null)$('#q3').value=p.q3;}
+  render();
+});
+document.querySelectorAll('[data-sc]').forEach(b=>b.addEventListener('click',()=>setScenario(b.dataset.sc)));
+$('#tab_single').onclick=()=>setMode('single');
+$('#tab_batch').onclick=()=>setMode('batch');
+let timer=null;
+document.querySelectorAll('#single input:not(#paste), #batch_input').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    if(s.single)Object.keys(s.single).forEach(k=>{const el=$('#'+k);if(el)el.value=s.single[k]||'';});
+    if(s.batch)$('#batch_input').value=s.batch;
+    setScenario(s.scenario||'s1');setMode(s.mode||'single');
+  }
+}catch(e){}
+</script>
+</body>
+</html>
