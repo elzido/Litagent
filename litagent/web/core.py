@@ -1,8 +1,8 @@
-"""Веб-интерфейс: поиск, библиотека, запуски, пресеты, сайты и редактор конфига в браузере.
+"""Логика веб-API: поиск, библиотека, запуски, пресеты, сайты и редактор конфига.
 
-Только стандартная библиотека. Поиск и проверка запускаются как фоновые задачи через тот же CLI
-(python -m litagent ...), поэтому веб-морда и консоль всегда ведут себя одинаково.
-Сервер по умолчанию слушает 127.0.0.1: конфиг и ключи не должны уходить в сеть.
+Поиск и проверка запускаются как фоновые задачи через тот же CLI (python -m litagent ...),
+поэтому веб-морда и консоль всегда ведут себя одинаково. HTTP-слой — в app.py (FastAPI),
+запуск сервера — в server.py (uvicorn).
 """
 from __future__ import annotations
 
@@ -19,22 +19,19 @@ import subprocess
 import sys
 import threading
 import tomllib
-import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
 
-from . import cli, presets
-from . import modules
-from .customsites import (DEFAULT_FILE as SITES_DEFAULT, CustomSource, Site, SiteRegistry,
+from .. import cli, presets
+from .. import modules
+from ..customsites import (DEFAULT_FILE as SITES_DEFAULT, CustomSource, Site, SiteRegistry,
                           guess_mapping, name_error)
-from .http import Blocked, HttpError, PoliteClient
-from .llm import GIGACHAT_SCOPES
-from .models import Record, norm_doi, parse_topic
-from .policy import Policy
-from .resolve import Downloader
-from .sources import DEFAULT_SOURCES, SOURCE_CLASSES, Ctx
-from .store import Library
+from ..http import Blocked, HttpError, PoliteClient
+from ..llm import GIGACHAT_SCOPES
+from ..models import Record, norm_doi, parse_topic
+from ..policy import Policy
+from ..resolve import Downloader
+from ..sources import DEFAULT_SOURCES, SOURCE_CLASSES, Ctx
+from ..store import Library
 
 RUN_ID_RE = re.compile(r"^\d{8}-\d{6}$")
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -1089,179 +1086,3 @@ def _read_json(path: Path):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-
-
-# ---------------------------------------------------------------- HTTP
-class Handler(BaseHTTPRequestHandler):
-    app: WebApp
-    protocol_version = "HTTP/1.1"
-    server_version = "litagent-web"
-
-    def log_message(self, fmt, *args):      # тихий сервер: только ошибки видны в консоли
-        pass
-
-    def _send(self, code: int, body: bytes, ctype: str, extra: dict | None = None) -> None:
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        for k, v in (extra or {}).items():
-            self.send_header(k, v)
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
-
-    def _json(self, code: int, obj) -> None:
-        self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
-
-    def _body(self) -> dict:
-        try:
-            n = int(self.headers.get("Content-Length") or 0)
-        except ValueError:
-            n = 0
-        if n <= 0:
-            return {}
-        if n > MAX_BODY:
-            raise ApiError(413, "Слишком большой запрос.")
-        raw = self.rfile.read(n)
-        try:
-            data = json.loads(raw.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            raise ApiError(400, "Тело запроса — не JSON.") from None
-        if not isinstance(data, dict):
-            raise ApiError(400, "Ожидается JSON-объект.")
-        return data
-
-    def _dispatch(self) -> None:
-        parsed = urlparse(self.path)
-        path = unquote(parsed.path)
-        q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
-        app = self.app
-        try:
-            if self.command == "GET":
-                if path in ("/", "/index.html"):
-                    html = Path(__file__).with_name("webui.html").read_bytes()
-                    self._send(200, html, "text/html; charset=utf-8")
-                elif path.startswith("/files/"):
-                    ctype, data, name = app.get_file(path[len("/files/"):])
-                    self._send(200, data, ctype, {"Content-Disposition": f'inline; filename="{name}"'})
-                elif path == "/api/state":
-                    self._json(200, app.get_state())
-                elif path == "/api/config":
-                    self._json(200, app.get_config())
-                elif path == "/api/library":
-                    self._json(200, app.get_library(q.get("sort") or "year"))
-                elif path == "/api/runs":
-                    self._json(200, app.get_runs())
-                elif path.startswith("/api/runs/"):
-                    self._json(200, app.get_run(path[len("/api/runs/"):]))
-                elif path == "/api/presets":
-                    self._json(200, app.get_presets())
-                elif path == "/api/sites":
-                    self._json(200, app.get_sites())
-                elif path == "/api/modules":
-                    self._json(200, app.get_modules())
-                elif re.match(r"^/modules/[^/]+/?$", path):
-                    self._send(200, app.get_module_page(path.split("/")[2]), "text/html; charset=utf-8")
-                elif path == "/api/jobs":
-                    self._json(200, app.get_jobs())
-                elif path.startswith("/api/jobs/"):
-                    try:
-                        since = int(q.get("since") or 0)
-                    except ValueError:
-                        since = 0
-                    self._json(200, app.get_job(path[len("/api/jobs/"):], since))
-                else:
-                    raise ApiError(404, "Нет такого адреса.")
-            elif self.command == "POST":
-                data = self._body()
-                if path == "/api/config":
-                    self._json(200, app.post_config(data))
-                elif path == "/api/search":
-                    self._json(200, app.post_search(data))
-                elif path == "/api/check":
-                    self._json(200, app.post_check())
-                elif path == "/api/presets":
-                    self._json(200, app.post_preset(data))
-                elif path == "/api/library/tags":
-                    self._json(200, app.post_tags(data))
-                elif path == "/api/library/delete":
-                    self._json(200, app.post_library_delete(data))
-                elif path == "/api/library/supplements/fetch":
-                    self._json(200, app.post_supp_fetch(data))
-                elif path == "/api/library/supplements/check":
-                    self._json(200, app.post_supp_check(data))
-                elif path == "/api/library/supplements/scan":
-                    self._json(200, app.post_supp_scan(data))
-                elif path == "/api/library/supplements/url":
-                    self._json(200, app.post_supp_url(data))
-                elif path == "/api/library/supplements/delete":
-                    self._json(200, app.post_supp_delete(data))
-                elif path == "/api/library/tags/auto":
-                    self._json(200, app.post_tags_auto(data))
-                elif path == "/api/library/citations":
-                    self._json(200, app.post_citations(data))
-                elif path == "/api/runs/delete":
-                    self._json(200, app.post_runs_delete(data))
-                elif re.match(r"^/api/runs/[^/]+/download$", path):
-                    self._json(200, app.post_run_download(path.split("/")[3], data))
-                elif path == "/api/cache/clear":
-                    self._json(200, app.post_cache_clear())
-                elif path == "/api/sites":
-                    self._json(200, app.post_site_create(data))
-                elif path == "/api/sites/probe":
-                    self._json(200, app.post_site_probe(data))
-                elif path == "/api/sites/test":
-                    self._json(200, app.post_site_test(data))
-                elif re.match(r"^/api/sites/[^/]+$", path):
-                    self._json(200, app.post_site(path[len("/api/sites/"):], data))
-                elif re.match(r"^/api/jobs/[^/]+/cancel$", path):
-                    self._json(200, app.post_cancel(path.split("/")[3]))
-                else:
-                    raise ApiError(404, "Нет такого адреса.")
-            elif self.command == "DELETE":
-                if path.startswith("/api/presets/"):
-                    self._json(200, app.delete_preset(unquote(path[len("/api/presets/"):])))
-                elif path.startswith("/api/sites/"):
-                    self._json(200, app.delete_site(unquote(path[len("/api/sites/"):])))
-                else:
-                    raise ApiError(404, "Нет такого адреса.")
-            else:
-                raise ApiError(405, "Метод не поддерживается.")
-        except ApiError as e:
-            detail = e.message
-            try:                                   # ошибки валидации конфига приходят JSON-строкой
-                detail = json.loads(e.message)
-            except (ValueError, TypeError):
-                pass
-            self._json(e.code, {"error": detail})
-        except (BrokenPipeError, ConnectionResetError):
-            pass
-        except Exception as e:  # noqa: BLE001 — одна ошибка не должна ронять сервер
-            import traceback
-            traceback.print_exc()
-            self._json(500, {"error": f"{type(e).__name__}: {e}"})
-
-    do_GET = do_POST = do_DELETE = _dispatch
-
-
-def serve(config_path: str | None = None, host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
-    app = WebApp(config_path)
-    handler = type("BoundHandler", (Handler,), {"app": app})
-    server = ThreadingHTTPServer((host, port), handler)
-    server.daemon_threads = True
-    url = f"http://{'localhost' if host in LOOPBACK else host}:{port}"
-    print(f"litagent web: {url}", flush=True)
-    print(f"  конфиг: {app.config_path}" + ("" if app.config_path.exists() else "  (не найден — будет создан при сохранении)"), flush=True)
-    print(f"  библиотека: {app.library_root()}", flush=True)
-    if host not in LOOPBACK:
-        print("  ⚠ сервер слушает не только localhost: конфиг и ключи будут доступны всем, кто может подключиться.", flush=True)
-    print("  Остановить: Ctrl+C", flush=True)
-    if open_browser:
-        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nОстановлено.", flush=True)
-    finally:
-        server.server_close()

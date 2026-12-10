@@ -11,9 +11,10 @@ import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
+
+import uvicorn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -22,8 +23,8 @@ from litagent.http import PoliteClient                              # noqa: E402
 from litagent.models import Record                                  # noqa: E402
 from litagent.policy import Policy                                 # noqa: E402
 from litagent.store import Library                                  # noqa: E402
-from litagent.web import (ApiError, Handler, JobManager, WebApp,   # noqa: E402
-                          build_search_argv, dump_toml, validate_config)
+from litagent.web import (ApiError, JobManager, WebApp,            # noqa: E402
+                          build_search_argv, create_app, dump_toml, validate_config)
 
 PDF = b"%PDF-1.4\n" + b"x" * 500
 
@@ -810,22 +811,25 @@ class TestModulesApi(Tmp):
 
 
 class TestHttp(Tmp):
-    """Дымовой тест настоящего HTTP-сервера на случайном порту."""
+    """Дымовой тест настоящего HTTP-сервера (uvicorn) на случайном порту."""
 
     def setUp(self):
         super().setUp()
         self.write_index()
         self.write_run()
-        handler = type("BoundHandler", (Handler,), {"app": self.app})
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        self.server.daemon_threads = True
-        self.port = self.server.server_address[1]
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.server = uvicorn.Server(uvicorn.Config(create_app(self.app), host="127.0.0.1", port=0,
+                                                    log_level="warning", access_log=False, ws="none"))
+        self.thread = threading.Thread(target=self.server.run, daemon=True)
         self.thread.start()
+        t0 = time.monotonic()
+        while not self.server.started and time.monotonic() - t0 < 10:
+            time.sleep(0.02)
+        if not self.server.started:
+            raise RuntimeError("uvicorn не запустился")
+        self.port = self.server.servers[0].sockets[0].getsockname()[1]
 
     def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
+        self.server.should_exit = True
         self.thread.join(timeout=5)
         super().tearDown()
 
@@ -916,6 +920,71 @@ class TestHttp(Tmp):
         self.assertEqual((status, r["deleted"]), (200, 1))
         _, _, runs = self.get("/api/runs")
         self.assertEqual(json.loads(runs)["runs"], [])
+
+    def test_error_format_404_and_405(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.get("/api/" + urllib.parse.quote("несуществует"))
+        self.assertEqual(cm.exception.code, 404)
+        self.assertEqual(json.loads(cm.exception.read()), {"error": "Нет такого адреса."})
+        req = urllib.request.Request(self.url("/api/state"), method="DELETE")
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(req, timeout=10)
+        self.assertEqual(cm.exception.code, 405)
+        self.assertEqual(json.loads(cm.exception.read()), {"error": "Метод не поддерживается."})
+
+    def test_empty_and_non_object_body(self):
+        req = urllib.request.Request(self.url("/api/cache/clear"), method="POST", data=b"")
+        with urllib.request.urlopen(req, timeout=10) as r:      # пустое тело = {} (как раньше)
+            self.assertEqual(r.status, 200)
+        req = urllib.request.Request(self.url("/api/cache/clear"), method="POST", data=b"[1,2]",
+                                     headers={"Content-Type": "application/json"})
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(req, timeout=10)
+        self.assertEqual(cm.exception.code, 400)
+        self.assertEqual(json.loads(cm.exception.read()), {"error": "Ожидается JSON-объект."})
+
+    def test_module_page_via_http(self):
+        for path in ("/modules/prisma_flow", "/modules/prisma_flow/"):
+            status, ctype, body = self.get(path)
+            self.assertEqual(status, 200)
+            self.assertIn("text/html", ctype)
+            self.assertIn(b"<html", body.lower())
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.get("/modules/" + urllib.parse.quote("нет_такого"))
+        self.assertEqual(cm.exception.code, 404)
+
+    def test_encoded_cyrillic_names(self):
+        """Фронтенд шлёт имена через encodeURIComponent — сервер обязан их раскодировать."""
+        self.app.post_preset({"name": "тема", "args": {"query": ["x"]}})
+        req = urllib.request.Request(self.url("/api/presets/" + urllib.parse.quote("тема")), method="DELETE")
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(json.loads(r.read()), {"removed": "тема"})
+        lib = self.cwd / "library" / "pdf" / "pubmed"
+        (lib / "Смит_2022_Тест_1a2b3c4d.pdf").write_bytes(PDF)
+        status, ctype, body = self.get("/files/pdf/pubmed/" + urllib.parse.quote("Смит_2022_Тест_1a2b3c4d.pdf"))
+        self.assertEqual((status, ctype), (200, "application/pdf"))
+        self.assertEqual(body, PDF)
+
+    def test_jobs_poll_via_http(self):
+        """Полный цикл фоновой задачи через HTTP: старт, поллинг лога, история (dry-run, без сети)."""
+        repo = str(Path(__file__).resolve().parents[1])
+        with mock.patch.dict(os.environ, {"PYTHONPATH": repo + os.pathsep + os.environ.get("PYTHONPATH", "")}):
+            status, r = self.post("/api/search", {"mode": "manual", "topics": ["cancer"],
+                                                  "sources": ["pubmed"], "dry_run": True})
+        self.assertEqual(status, 200)
+        jid = r["job"]["id"]
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 30:
+            _, _, body = self.get(f"/api/jobs/{jid}?since=0")
+            snap = json.loads(body)
+            if snap["state"] != "running":
+                break
+            time.sleep(0.1)
+        self.assertEqual(snap["state"], "done", "\n".join(snap["lines"]))
+        self.assertIsInstance(snap["lines"], list)
+        self.assertIsInstance(snap["total"], int)
+        _, _, body = self.get("/api/jobs")
+        self.assertIn(jid, [j["id"] for j in json.loads(body)["jobs"]])
 
 
 if __name__ == "__main__":

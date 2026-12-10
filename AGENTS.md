@@ -2,11 +2,12 @@
 
 ## Что это
 Агент поиска и легального скачивания научных статей. Русский язык во всех текстах (CLI, help, README, UI).
-Жёсткие ограничения: **только stdlib Python ≥ 3.11**, никаких внешних зависимостей; веб-UI — один файл
+Жёсткие ограничения: **ядро агента и CLI — только stdlib Python ≥ 3.11**; веб-бэкенд — FastAPI + uvicorn
+(`requirements.txt`, единственные внешние зависимости); веб-UI — один файл
 `litagent/webui.html`; сервер слушает 127.0.0.1; ключи/конфиг только локально (`litagent.toml`, в .gitignore).
 
 ## Команды
-- Тесты: `python3 -m unittest discover -s tests` (офлайн, ~244 теста, ~10 с, 3 skip — это норма).
+- Тесты: `python3 -m unittest discover -s tests` (офлайн, ~249 тестов, ~10 с, 3 skip — это норма; нужен `pip install -r requirements.txt`).
 - Веб: `python3 -m litagent web` → http://127.0.0.1:8765.
 - Справка: `python3 -m litagent help <тема>`; темы — в `litagent/helptext.py` (TOPICS).
 - Тест `test_help` проверяет согласованность справки — при добавлении команды/темы правьте helptext.py и README вместе.
@@ -17,8 +18,11 @@
 - `litagent/cli.py` — команды manual/auto/check/notes/sites/preset/organize/clean/download/web/help.
   `download --run ID [--select N,M-K|--all]` — выборочная докачка из candidates.json; без --select/--all —
   интерактивный список (не-tty → SystemExit). Разбор номеров: `parse_selection`.
-- `litagent/web.py` — stdlib HTTP-сервер + JSON API; фоновые задачи по одной; скачивание кандидатов —
+- `litagent/web/` — веб-бэкенд на FastAPI + uvicorn: `core.py` (вся логика API: WebApp, JobManager,
+  конфиг, argv — перенесена из прежнего stdlib-сервера без изменений), `app.py` (роуты, формат ошибок
+  `{"error": ...}`, статика), `server.py` (`serve()` для CLI). Фоновые задачи по одной; скачивание кандидатов —
   `POST /api/runs/<id>/download`. Модули: `GET /api/modules`, страницы `/modules/<id>` (защита путей, ID_RE).
+  Публичные имена (`WebApp`, `ApiError`, `serve`, …) реэкспортируются из `litagent/web/__init__.py`.
 - `litagent/modules/` — модульная система в стиле researchgold.org: реестр `api.py` сканирует папки,
   модуль = папка `<id>/` с `manifest.json` (id/title/description/category/features/icon/version) + `index.html`
   (самодостаточный HTML+CSS+JS, всё в браузере). Категории: prisma|search|quality|meta|protocol|other.

@@ -899,7 +899,10 @@ def cmd_download(a) -> int:
 
 
 def cmd_web(a) -> int:
-    from .web import serve
+    try:
+        from .web import serve
+    except ImportError:
+        raise SystemExit("Веб-интерфейсу нужны FastAPI и uvicorn: pip install -r requirements.txt") from None
     cfg = load_config(a.config)
     w = cfg.get("web") or {}
     host = a.host or w.get("host") or "127.0.0.1"

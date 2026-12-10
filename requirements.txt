@@ -1,0 +1,4 @@
+# Веб-интерфейс: python -m litagent web (FastAPI + uvicorn).
+# Ядро агента и CLI работают без внешних зависимостей (stdlib Python >= 3.11).
+fastapi>=0.115
+uvicorn>=0.30
