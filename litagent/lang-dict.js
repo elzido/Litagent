@@ -3834,4 +3834,170 @@ SD и SE ↔ SD and SE
 Матрица корреляций ({} ↔ Correlation matrix ({}
 ICC (объектов {} ↔ ICC (objects {}
 Точечный график эффектов ↔ Dot plot of study effects
+
+PRISMA и отбор исследований ↔ PRISMA & study selection
+Поиск и запросы ↔ Search & queries
+Качество и риск смещений ↔ Quality & risk of bias
+Мета-анализ ↔ Meta-analysis
+Статистические тесты ↔ Statistical tests
+Эпидемиология и таблицы 2×2 ↔ Epidemiology & 2×2 tables
+Корреляции, регрессия, надёжность ↔ Correlation, regression, reliability
+Описательная статистика и ДИ ↔ Descriptive stats & confidence intervals
+Мощность и размер выборки ↔ Power & sample size
+P-значения и множественные сравнения ↔ P-values & multiple testing
+Графики и визуализация ↔ Charts & visualization
+Протоколы и отчётность ↔ Protocols & reporting
+Биоинформатика ↔ Bioinformatics
+Прочее ↔ Other
+▲ свернуть ↔ ▲ collapse
+▼ ещё ↔ ▼ more
+подробнее ↔ details
+без индекса ↔ unindexed
+цель по PDF ↔ PDF goal
+Цель по PDF ↔ PDF goal
+без PDF / ошибок ↔ no PDF / errors
+доп. файлов ( ↔ supp. files (
+оценка ↔ score
+Цитирований: ↔ Citations:
+📎 доп. ↔ 📎 supp.
+📎 есть ↔ 📎 present
+📎 нет ↔ 📎 none
+Доп. материалы скачаны: ↔ Supp. materials downloaded:
+У статьи есть доп. материалы (не скачаны) ↔ The article has supp. materials (not downloaded)
+Файлы на диске без записей в индексе — библиотека вернёт их при следующем обновлении (или кнопкой ниже) ↔ Files on disk without index entries — the library will return them on the next refresh (or via the button below)
++ тег ↔ + tag
+готово ↔ done
+отменено ↔ cancelled
+идёт ↔ running
+ошибка (код ↔ error (code
+выполняется ↔ in progress
+(повторов {}) ↔ ({} retries)
+мин ↔ min
+{} мин {} с ↔ {} min {} s
+{} зап. · {} ↔ {} rec. · {}
+запусков ↔ runs
+Найденные записи ↔ Found records
+· взято: ↔ · kept:
+· ошибок: ↔ · errors:
+без скачивания ↔ no download
+Отчётов к удалению: {}. Файлы runs/ будут удалены с диска. Статьи и индекс не затрагиваются ↔ Reports to delete: {}. Files in runs/ will be removed from disk. Articles and the index are untouched
+Отчётов к удалению: {} ↔ Reports to delete: {}
+Удалено запусков: {} ↔ Runs deleted: {}
+← ко всем запускам ↔ ← back to all runs
+показано {} из {} ↔ showing {} of {}
+отмечено: {} ↔ checked: {}
+Шаг 3 — выберите статьи для скачивания ↔ Step 3 — choose articles to download
+Найдено {} статей — агент ничего не скачал сам. Отметьте галочками нужные и нажмите «Скачать выбранное»: файлы попадут в библиотеку. «PDF возможен» — у статьи есть открытая копия или ссылка на PDF; у остальных скачивание может не удаться. ↔ {} papers found — nothing was downloaded. Tick the ones you need and press "Download selected": the files go to the library. "PDF likely" means an open copy or PDF link is known; others may fail.
+Сайт «{}» сохранён ↔ Site "{}" saved
+Сайт «{}» обновлён ↔ Site "{}" updated
+Сайт «{}» добавлен ↔ Site "{}" added
+Сайт «{}» удалён ↔ Site "{}" deleted
+Сайт «{}» будет удалён из custom_sites.json. ↔ Site "{}" will be removed from custom_sites.json.
+Как сайт понимает запрос ↔ How the site parses a query
+Заголовок для ключа ↔ Heading for the key
+кэш ответов источников (.http_cache) — после очистки повторные запросы снова идут в сеть; статьи и запуски не трогаются ↔ source response cache (.http_cache) — after clearing, requests hit the network again; articles and runs are untouched
+просто слова ↔ plain words
+описание некорректно ↔ invalid description
+пауза ↔ delay
+перекрывается ↔ overridden by
+Таймаут, с ↔ Timeout, s
+Потолок лимита при углублении ↔ Per-source limit cap when deepening
+LLM построит запрос по цели и заметкам из конфига, при необходимости уточнит план по результатам. ↔ The LLM builds the query from the goal and config notes, refining the plan when needed.
+litagent.toml — почта, ключи, LLM, скачивание и веб-интерфейс. ↔ litagent.toml — email, keys, LLM, downloads and the web interface.
+Основное ↔ Main
+Числа ↔ Numbers
+Признак OA ↔ OA flag
+Файл своих сайтов ↔ Custom sites file
+Веб-интерфейс ↔ Web interface
+поиск научных статей ↔ scholarly article search
+темы из файла ↔ topics from file
+фильтр релевантности LLM ↔ LLM relevance filter
+доп. материалы настроены ↔ supp. materials configured
+возможен ↔ likely
+файл не скачан ↔ file not downloaded
+статьи ↔ articles
+Авто-теги проставлены статьям: {} ↔ Auto-tags applied to {} articles
+Теги по ключевым словам: {} ↔ Keyword tags: {}
+Цитирования получены для {} статей (OpenAlex) ↔ Citations fetched for {} articles (OpenAlex)
+Добавлен файл: {} ↔ File added: {}
+Доп. материалы: добавлено файлов — {} ↔ Supp. materials: files added — {}
+Кэш очищен: {} файлов ↔ Cache cleared: {} files
+Кэш очищен: {} файлов ( ↔ Cache cleared: {} files (
+Удалено: {} записей, {} файлов ↔ Deleted: {} records, {} files
+Записей к удалению: {} ↔ Records to delete: {}
+Скачивание запущено: {} статей ↔ Download started: {} papers
+Готово: {} записей ↔ Done: {} records
+Файл: ↔ File:
+Пресет «{}» выбран — нажмите «Искать». ↔ Preset "{}" selected — press "Search".
+Пресет «{}» будет удалён из файла. ↔ Preset "{}" will be deleted from the file.
+Запуск ↔ Run
+Модуль ↔ Module
+(id, title, description, category, features) и ↔ (id, title, description, category, features) and
+Ничего не выбрано — берутся источники из конфига (включённые свои сайты подключаются сами). ↔ Nothing selected — sources come from the config (enabled custom sites join automatically).
+Ничего не выбрано — all available from the config; the model chooses. ↔ Nothing selected — all config-available; the model picks.
+Ничего не выбрано — все доступные из конфига; модель выберет сама. ↔ Nothing selected — all config-available; the model picks.
+Ничего не скачивать сразу: агент покажет список найденных статей, вы отметите нужные галочками и скачаете только их ↔ Don't download anything yet: the agent lists found papers, you tick the needed ones and download only those
+Подходят только официальные API, которые отдают JSON по GET. HTML-выдачу агент не разбирает. ↔ Only official APIs returning JSON over GET qualify. The agent never parses HTML.
+Пресетов нет. Сохраните запрос из формы поиска (поле «Сохранить как пресет») или из консоли: ↔ No presets. Save a query from the search form (the "Save as preset" field):
+Выбрано: ↔ Selected:
+Сайт « ↔ Site "
+обновлён ↔ updated
+добавлен ↔ added
+удалён ↔ deleted
+автоматически ↔ automatically
+руками ↔ manually
+Запрос: ↔ Query:
+найдено: ↔ found:
+взято: ↔ fetched:
+верхний уровень ответа ↔ top level of the response
+Верхний уровень ответа: ↔ Top level of the response:
+Подсказки: ↔ Hints:
+Поле: ↔ Field:
+значения ↔ values
+пример записи ↔ sample record
+Пример записи из ответа ↔ Sample record from the response
+нет записей ↔ no records
+агент ничего не скачал ↔ the agent downloaded nothing
+открыть ↔ open
+все источники ↔ all sources
+записей ↔ records
+статей ↔ articles
+статей (OpenAlex) ↔ articles (OpenAlex)
+записей, ↔ records,
+полей ↔ fields
+из ↔ of
+
+(список) ↔ (list)
+Дополнительные материалы ↔ Supplementary materials
+Записей к удалению: {}. Файлы PDF/XML удалятся с диска, индекс обновится. Это необратимо. ↔ Records to delete: {}. PDF/XML files will be removed from disk and the index updated. This is irreversible.
+Кэш очищен: {} файлов, {} ↔ Cache cleared: {} files, {}
+Кэш очищен: {} файлов ( ↔ Cache cleared: {} files (
+МБ) ↔ MB)
+Сайт «{}» сохранён. ↔ Site "{}" saved.
+Файлы на диске без записей в индексе — библиотек вернёт их при следующем обновлении (или кнопкой ниже) ↔ Files on disk without index entries — the library returns them on the next refresh (or via the button below)
+Проставить скачанным статьям теги по их ключевым словам ↔ Tag downloaded articles by their keywords
+Снять выделение ↔ Clear selection
+Список пуст. ↔ The list is empty.
+Фильтр по наличию дополнительных материалов ↔ Filter by presence of supp. materials
+Удалено: {} записей, {} файлов ↔ Deleted: {} records, {} files
+Подходят только официальные API, которые отдают JSON по GET. HTML-выдачу агент не разбирает. Консольный опросник тоже на месте: ↔ Only official APIs that return JSON over GET qualify. The agent never parses HTML.
+Раунд {} · ↔ Round {} ·
+записей ↔ records
+файлов ↔ files
+файлов ( ↔ files (
+
+Кэш очищен: {} файлов ({} ↔ Cache cleared: {} files ({}
+Раунд {} · {} · {} ↔ Round {} · {} · {}
+Раунд {} · {} ↔ Round {} · {}
+эвристика ↔ heuristic
+план подтверждён ↔ plan confirmed
+уточнён ↔ refined
+Сайт «{}» сохранён (обновлён). ↔ Site "{}" saved (updated).
+авто-теги ↔ auto tags
+скачать всё (без лимита) ↔ download all (no limit)
+только с PDF ↔ PDFs only
+удалить статью ↔ delete article
+по нему карточка статьи покажет кнопку «докачать» ↔ the article card will then show a "download" button
+например title:({query}) ↔ e.g. title:({query})
+{} с ↔ {} s
 `;
