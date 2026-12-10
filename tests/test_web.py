@@ -926,6 +926,22 @@ class TestHttp(Tmp):
         _, _, runs = self.get("/api/runs")
         self.assertEqual(json.loads(runs)["runs"], [])
 
+    def test_lang_scripts(self):
+        status, _, body = self.get("/lang.js")
+        self.assertEqual(status, 200)
+        self.assertIn("LITAGENT_DICT", body.decode("utf-8"))
+        status, _, body = self.get("/lang-dict.js")
+        self.assertEqual(status, 200)
+        self.assertIn("\u2194", body.decode("utf-8"))
+
+    def test_module_page_lang_en(self):
+        status, _, body = self.get("/modules/prisma_flow?lang=en")
+        self.assertEqual(status, 200)
+        self.assertIn(b"lang-dict.js", body)
+        status, _, body = self.get("/modules/prisma_flow")
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"lang-dict.js", body)
+
     def test_error_format_404_and_405(self):
         with self.assertRaises(urllib.error.HTTPError) as cm:
             self.get("/api/" + urllib.parse.quote("несуществует"))

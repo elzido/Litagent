@@ -18,6 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .core import MAX_BODY, ApiError, WebApp
 
 WEBUI_HTML = Path(__file__).resolve().parent.parent / "webui.html"
+LANG_DIR = Path(__file__).resolve().parent.parent
 
 
 class Utf8JsonResponse(JSONResponse):
@@ -90,6 +91,14 @@ def create_app(app: WebApp | None = None) -> FastAPI:
     def index():
         return Response(WEBUI_HTML.read_bytes(), media_type="text/html; charset=utf-8")
 
+    @api.get("/lang.js", include_in_schema=False)
+    def lang_js():
+        return Response((LANG_DIR / "lang.js").read_bytes(), media_type="application/javascript; charset=utf-8")
+
+    @api.get("/lang-dict.js", include_in_schema=False)
+    def lang_dict_js():
+        return Response((LANG_DIR / "lang-dict.js").read_bytes(), media_type="application/javascript; charset=utf-8")
+
     @api.get("/files/{rel:path}", include_in_schema=False)
     def files(rel: str):
         ctype, data, name = web.get_file(rel)
@@ -98,8 +107,11 @@ def create_app(app: WebApp | None = None) -> FastAPI:
 
     @api.get("/modules/{module_id}", include_in_schema=False)
     @api.get("/modules/{module_id}/", include_in_schema=False)
-    def module_page(module_id: str):
-        return Response(web.get_module_page(module_id), media_type="text/html; charset=utf-8")
+    def module_page(module_id: str, request: Request):
+        page = web.get_module_page(module_id)
+        if request.query_params.get("lang") == "en":       # EN: подключаем переводчик прямо на странице модуля
+            page = page.replace(b"</body>", b'<script src="/lang-dict.js"></script><script src="/lang.js"></script></body>', 1)
+        return Response(page, media_type="text/html; charset=utf-8")
 
     # --- служебное
     @api.get("/health", include_in_schema=False)

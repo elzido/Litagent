@@ -407,6 +407,8 @@ code.cli{display:block;background:var(--bg0);border:1px solid var(--line);border
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 </style>
+<script src="/lang-dict.js"></script>
+<script src="/lang.js"></script>
 </head>
 <body>
 <div id="app">
@@ -1730,8 +1732,8 @@ function openModule(id){
   const m=modData&&modData.modules.find(x=>x.id===id);
   $("#modules-catalog").style.display="none";$("#module-view").style.display="";
   $("#mod-view-title").textContent=m?m.title:"";
-  $("#mod-newtab").href="/modules/"+encodeURIComponent(id);
-  frameGo("/modules/"+encodeURIComponent(id));
+  $("#mod-newtab").href="/modules/"+encodeURIComponent(id)+(window.langQs?langQs():"");
+  frameGo("/modules/"+encodeURIComponent(id)+(window.langQs?langQs():""));
   if(location.hash!=="#modules/"+id)history.replaceState(null,"","#modules/"+id);
 }
 $("#mod-cats").addEventListener("click",e=>{
