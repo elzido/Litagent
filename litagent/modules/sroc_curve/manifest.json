@@ -1,0 +1,7 @@
+{
+  "id": "sroc_curve",
+  "title": "SROC-кривая (диагностические исследования)",
+  "description": "Summary ROC для мета-анализа диагностической точности: Se/Sp по TP/FP/FN/TN, метод Moses–Littenberg (логит-регрессия D на S), SROC-кривая в ROC-пространстве, AUC, точки исследований.",
+  "category": "meta", "icon": "chart", "version": "1.0",
+  "features": ["Строки: исследование; TP; FP; FN; TN", "Se/Sp с поправкой 0.5", "Moses–Littenberg SROC", "AUC трапециями", "SVG ROC-график", "Экспорт CSV"]
+}

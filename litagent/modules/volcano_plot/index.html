@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вулканный график — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:430px;min-width:360px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 9px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{width:100%;height:230px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.stat{display:inline-block;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 13px;margin:0 8px 8px 0;font-size:13px}
+.stat b{font-family:var(--mono);color:var(--accent2)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+.plotwrap{overflow-x:auto}
+#plot svg{max-width:100%;height:auto}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:950px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Вулканный график</h1>
+  <span class="sub">log2FC против −log10(p) · пороги значимости</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="sm" id="exp_svg">Скачать SVG</button>
+  <button class="primary sm" id="exp_csv">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <p class="hint" style="margin:0 0 6px">Одна строка — одна точка (ген, белок, исследование):<br>
+    <b>метка; log2FC; p</b>. Разделитель — «;» или табуляция. p должно быть в интервале (0, 1].</p>
+    <textarea id="data" placeholder="BRCA1; 2.4; 0.00001&#10;TP53; -1.8; 0.0002&#10;KRAS; 0.4; 0.21"></textarea>
+    <div class="row2">
+      <div><label class="f">Порог |log2FC| ≥</label><input type="number" id="fcthr" step="any" min="0" value="1"></div>
+      <div><label class="f">Порог p &lt;</label><input type="number" id="pthr" step="any" min="0" value="0.05"></div>
+    </div>
+    <label class="f">Подписей топ-точек (по значимости)</label>
+    <input type="number" id="topn" step="1" min="0" value="8">
+    <div class="formula">x = log2FC,  y = −log10(p)
+up:   p &lt; порог и log2FC ≥ порог FC
+down: p &lt; порог и log2FC ≤ −порог FC</div>
+    <p class="hint">Пунктирные линии — пороги. Наведите курсор на точку, чтобы увидеть метку, log2FC и p. Всё считается локально.</p>
+  </div>
+  <div class="right">
+    <div class="toolbar">
+      <span class="stat">точек: <b id="st_n">0</b></span>
+      <span class="stat">up: <b id="st_up">0</b></span>
+      <span class="stat">down: <b id="st_down">0</b></span>
+      <span class="stat">незначимо: <b id="st_ns">0</b></span>
+    </div>
+    <div class="card plotwrap" id="plot"><div class="empty">Вставьте данные слева — график появится здесь.</div></div>
+    <div id="notes"></div>
+  </div>
+</main>
+<script>
+'use strict';
+/* ---- чистые функции ---- */
+function parseNum(s){
+  s=String(s).trim().replace(/\s/g,'');
+  s=s.replace(/,(?=\d{3}(\D|$))/g,'');
+  return parseFloat(s.replace(',','.'));
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function csvEscape(v){v=String(v==null?'':v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function fmt(x,d){return x==null||!isFinite(x)?'—':x.toFixed(d==null?3:d);}
+function niceTicks(lo,hi){
+  const span=hi-lo;if(!(span>0))return[lo];
+  const step0=span/6,mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  let step=mag;
+  [1,2,2.5,5,10].some(m=>{if(m*mag>=step0){step=m*mag;return true;}return false;});
+  const ticks=[];
+  for(let t=Math.ceil(lo/step)*step;t<=hi+1e-9;t+=step)ticks.push(+t.toFixed(10));
+  return ticks;
+}
+function parseVolcano(text){
+  const rows=[],bad=[];
+  String(text).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach((line,li)=>{
+    const p=line.split(/[;\t]/).map(x=>x.trim());
+    if(li===0&&/метка|label|gene|ген/i.test(p[0])&&isNaN(parseNum(p[1])))return;
+    if(p.length<3){bad.push(line);return;}
+    const fc=parseNum(p[1]),pv=parseNum(p[2]);
+    if(!isFinite(fc)||!isFinite(pv)||pv<=0||pv>1){bad.push(line);return;}
+    rows.push({label:p[0]||('Точка '+(rows.length+1)),fc,p:pv,y:-Math.log10(pv)});
+  });
+  return{rows,bad};
+}
+function classify(fc,p,fcThr,pThr){
+  if(p<pThr&&fc>=fcThr)return'up';
+  if(p<pThr&&fc<=-fcThr)return'down';
+  return'ns';
+}
+function buildVolcanoSVG(rows,c){
+  const W=880,H=560,L=72,R=24,T=46,B=62,pw=W-L-R,ph=H-T-B;
+  let xlo=Math.min(-c.fcThr,...rows.map(r=>r.fc)),xhi=Math.max(c.fcThr,...rows.map(r=>r.fc));
+  const xp=(xhi-xlo)*0.08||1;xlo-=xp;xhi+=xp;
+  const yThr=-Math.log10(c.pThr);
+  const yhi=Math.max(yThr,...rows.map(r=>r.y))*1.1||1;
+  const X=v=>L+(v-xlo)/(xhi-xlo)*pw,Y=v=>T+ph-v/yhi*ph;
+  const COL={up:'#e25b5b',down:'#5b9bd5',ns:'#8b96a8'};
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">`;
+  svg+=`<rect width="${W}" height="${H}" fill="#191e26"/>`;
+  niceTicks(xlo,xhi).forEach(t=>{
+    svg+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${T+ph}" stroke="#2b3341" stroke-width="1"/>`;
+    svg+=`<text x="${X(t)}" y="${T+ph+18}" fill="#8b96a8" font-size="11" text-anchor="middle" font-family="Consolas,monospace">${t}</text>`;
+  });
+  niceTicks(0,yhi).forEach(t=>{
+    svg+=`<line x1="${L}" y1="${Y(t)}" x2="${L+pw}" y2="${Y(t)}" stroke="#2b3341" stroke-width="1"/>`;
+    svg+=`<text x="${L-8}" y="${Y(t)+4}" fill="#8b96a8" font-size="11" text-anchor="end" font-family="Consolas,monospace">${t}</text>`;
+  });
+  svg+=`<line x1="${L}" y1="${T+ph}" x2="${L+pw}" y2="${T+ph}" stroke="#8b96a8"/>`;
+  svg+=`<line x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}" stroke="#8b96a8"/>`;
+  [c.fcThr,-c.fcThr].forEach(v=>{
+    svg+=`<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${T+ph}" stroke="#8b96a8" stroke-dasharray="5 4" stroke-width="1"/>`;
+  });
+  svg+=`<line x1="${L}" y1="${Y(yThr)}" x2="${L+pw}" y2="${Y(yThr)}" stroke="#8b96a8" stroke-dasharray="5 4" stroke-width="1"/>`;
+  svg+=`<text x="${X(c.fcThr)+4}" y="${T+12}" fill="#8b96a8" font-size="10.5">|log2FC| = ${c.fcThr}</text>`;
+  svg+=`<text x="${L+pw-4}" y="${Y(yThr)-5}" fill="#8b96a8" font-size="10.5" text-anchor="end">p = ${c.pThr}</text>`;
+  const order=[...rows].sort((a,b)=>(classify(a.fc,a.p,c.fcThr,c.pThr)==='ns'?0:1)-(classify(b.fc,b.p,c.fcThr,c.pThr)==='ns'?0:1));
+  order.forEach(r=>{
+    const k=classify(r.fc,r.p,c.fcThr,c.pThr);
+    svg+=`<circle cx="${X(r.fc)}" cy="${Y(r.y)}" r="${k==='ns'?3:4.5}" fill="${COL[k]}" fill-opacity="0.85"><title>${esc(r.label)}: log2FC = ${fmt(r.fc,2)}, p = ${r.p.toExponential(2)}</title></circle>`;
+  });
+  [...rows].sort((a,b)=>b.y-a.y).slice(0,c.topN).forEach(r=>{
+    svg+=`<text x="${X(r.fc)+7}" y="${Y(r.y)-6}" fill="#dce3ec" font-size="10.5">${esc(r.label)}</text>`;
+  });
+  const leg=[['up','Вверх (up)'],['down','Вниз (down)'],['ns','Незначимо (ns)']];
+  let lx=W-R-330;
+  leg.forEach(([k,t])=>{
+    svg+=`<circle cx="${lx}" cy="18" r="5" fill="${COL[k]}"/>`;
+    svg+=`<text x="${lx+10}" y="22" fill="#dce3ec" font-size="11.5">${t}</text>`;
+    lx+=115;
+  });
+  svg+=`<text x="${L+pw/2}" y="${H-14}" fill="#8b96a8" font-size="12" text-anchor="middle">log2FC (логарифм кратности изменения)</text>`;
+  svg+=`<text x="18" y="${T+ph/2}" fill="#8b96a8" font-size="12" text-anchor="middle" transform="rotate(-90 18 ${T+ph/2})">−log10(p)</text>`;
+  svg+='</svg>';
+  return svg;
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const LS='litagent_module_volcano_plot';
+let last=null;
+function cfg(){
+  return{fcThr:parseNum($('#fcthr').value),pThr:parseNum($('#pthr').value),topN:Math.max(0,parseInt($('#topn').value,10)||0)};
+}
+function render(){
+  save();
+  const c=cfg(),box=$('#plot'),notes=$('#notes');
+  const parsed=parseVolcano($('#data').value);
+  if(!isFinite(c.fcThr)||c.fcThr<=0||!isFinite(c.pThr)||c.pThr<=0||c.pThr>=1){
+    box.innerHTML='<div class="empty">График не построен.</div>';
+    notes.innerHTML='<div class="card"><div class="note bad">Некорректные пороги: нужно |log2FC| &gt; 0 и 0 &lt; p &lt; 1.</div></div>';
+    ['st_n','st_up','st_down','st_ns'].forEach(id=>$('#'+id).textContent='0');
+    last=null;return;
+  }
+  if(!parsed.rows.length){
+    box.innerHTML='<div class="empty">Вставьте данные слева — график появится здесь. Строки формата «метка; log2FC; p».</div>';
+    notes.innerHTML=parsed.bad.length?'<div class="card"><div class="note warn">Пропущено строк: '+parsed.bad.length+' — проверьте формат и диапазон p (0; 1].</div></div>':'';
+    ['st_n','st_up','st_down','st_ns'].forEach(id=>$('#'+id).textContent='0');
+    last=null;return;
+  }
+  const cnt={up:0,down:0,ns:0};
+  parsed.rows.forEach(r=>cnt[classify(r.fc,r.p,c.fcThr,c.pThr)]++);
+  const svg=buildVolcanoSVG(parsed.rows,c);
+  box.innerHTML=svg;
+  $('#st_n').textContent=parsed.rows.length;
+  $('#st_up').textContent=cnt.up;$('#st_down').textContent=cnt.down;$('#st_ns').textContent=cnt.ns;
+  notes.innerHTML=parsed.bad.length?'<div class="card"><div class="note warn">Пропущено строк: '+parsed.bad.length+' — некорректные числа или p вне (0; 1].</div></div>':'';
+  last={rows:parsed.rows,c,svg};
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({data:$('#data').value,fcthr:$('#fcthr').value,pthr:$('#pthr').value,topn:$('#topn').value}));}catch(e){}
+}
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#exp_svg').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  download('volcano-plot.svg',last.svg,'image/svg+xml');
+};
+$('#exp_csv').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  const rows=[['label','log2FC','p','minus_log10_p','class']];
+  last.rows.forEach(r=>rows.push([r.label,fmt(r.fc,4),r.p,fmt(r.y,4),classify(r.fc,r.p,last.c.fcThr,last.c.pThr)]));
+  download('volcano-data.csv','\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\n'),'text/csv');
+};
+$('#example').onclick=()=>{
+  $('#data').value='BRCA1; 2.4; 0.00001\nTP53; -1.8; 0.0002\nMYC; 1.5; 0.003\nEGFR; 3.1; 0.0000004\nPTEN; -2.2; 0.00005\nKRAS; 0.4; 0.21\nIL6; 1.2; 0.01\nTNF; 0.9; 0.04\nVEGFA; 1.7; 0.0008\nCDH1; -1.1; 0.02\nAKT1; 0.2; 0.65\nSTAT3; 0.7; 0.09\nBCL2; -1.4; 0.001\nCASP3; 0.3; 0.4\nHIF1A; 1.05; 0.03\nMKI67; 2.0; 0.0001\nGAPDH; 0.05; 0.9\nACTB; -0.1; 0.8\nCDK4; 1.3; 0.006\nRB1; -0.6; 0.12';
+  $('#fcthr').value='1';$('#pthr').value='0.05';$('#topn').value='8';
+  render();
+};
+$('#clear').onclick=()=>{$('#data').value='';render();};
+let timer=null;
+document.querySelectorAll('textarea,input').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s)['data','fcthr','pthr','topn'].forEach(k=>{if(s[k]!=null)$('#'+k).value=s[k];});
+}catch(e){}
+render();
+</script>
+</body>
+</html>

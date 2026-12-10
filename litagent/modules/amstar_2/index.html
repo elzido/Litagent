@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMSTAR 2 — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+button.danger{color:var(--bad)}
+main{max-width:1060px;margin:0 auto;padding:18px 20px}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 17px;margin-bottom:16px;font-size:13px}
+.band{display:inline-block;border-radius:14px;padding:2px 12px;font-size:12px;margin-right:7px;border:1px solid}
+.band.high{color:#a9dfb4;border-color:var(--ok)}
+.band.mod{color:#ecc98a;border-color:var(--warn)}
+.band.low{color:#f0a868;border-color:#c87f3a}
+.band.crit{color:#eba3a3;border-color:var(--bad)}
+.band.ni{color:var(--muted);border-color:var(--line2)}
+.study{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.study-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.study-head input{flex:1;min-width:180px;background:transparent;border:none;border-bottom:1px dashed var(--line2);
+  color:var(--text);font:inherit;font-weight:600;font-size:14.5px;padding:3px 2px}
+.study-head input:focus{outline:none;border-color:var(--accent)}
+.item{padding:9px 16px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.item .q{font-size:13px;margin-bottom:4px}
+.item .q .crit{color:var(--bad);font-size:11px;font-weight:700;border:1px solid var(--bad);border-radius:10px;padding:0 7px;margin-left:6px;vertical-align:1px}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;padding:2px 8px;border-radius:6px;border:1px solid transparent}
+.opt:hover{background:var(--panel2)}
+.opt.checked{color:var(--text);border-color:var(--line2);background:var(--panel2)}
+.note-in{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);
+  font:inherit;font-size:12.5px;padding:7px 10px;margin-top:8px}
+.note-in:focus{outline:none;border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.hint{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.empty{color:var(--muted);padding:26px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>AMSTAR 2 (качество систематических обзоров)</h1>
+  <span class="sub">критическая оценка систематических обзоров · 16 пунктов</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="exp_csv">Скачать CSV</button>
+</header>
+<main>
+  <div class="intro">
+    Добавьте обзоры и ответьте на 16 пунктов AMSTAR 2: Да / Частично да / Нет (для пунктов 11, 12, 15 также «Нет мета-анализа»).
+    Критические пункты отмечены <span class="band crit" style="padding:0 8px">КРИТ</span>. Итоговая уверенность в результатах обзора вычисляется автоматически.
+    <div class="formula">Критический недостаток = критический пункт с «Нет». Некритическая слабость = «Нет» или «Частично да» (кроме критических «Нет»).
+Высокое: 0 критических недостатков и ≤1 слабости · Умеренное: 0 критических, &gt;1 слабости · Низкое: ровно 1 критический недостаток · Критически низкое: &gt;1 критического недостатка.</div>
+    <p class="hint">Ссылка: Shea BJ et al. AMSTAR 2: a critical appraisal tool for systematic reviews that include randomised or non-randomised studies of healthcare interventions. BMJ 2017;358:j4008. AMSTAR 2 не предназначен для подсчёта общего балла — итог отражает уверенность в результатах обзора.</p>
+  </div>
+  <div class="toolbar"><button id="add" class="primary sm">+ Добавить обзор</button></div>
+  <div id="studies"></div>
+  <div class="card" id="summary" style="display:none"><h3>Сводная таблица</h3><div id="sumtable"></div>
+    <p class="hint">Экспорт CSV включает ответы по всем 16 пунктам и примечания — приложите его к материалам обзора.</p></div>
+</main>
+<script>
+'use strict';
+/* ---- данные инструмента и чистые функции ---- */
+const OPTS=['Да','Частично да','Нет'];
+const META_OPT='Нет мета-анализа';
+const ITEMS=[
+ {id:'i1',q:'1. Описаны ли компоненты PICO (популяция, вмешательство, сравнение, исход) в вопросах обзора и критериях включения?',critical:false},
+ {id:'i2',q:'2. Было ли явное заявление о заранее установленных методах обзора до его начала (протокол, регистрация)?',critical:true},
+ {id:'i3',q:'3. Объяснили ли авторы выбор дизайнов исследований для включения в обзор?',critical:false},
+ {id:'i4',q:'4. Использовали ли авторы всестороннюю стратегию поиска литературы?',critical:true},
+ {id:'i5',q:'5. Выполнялся ли отбор исследований в дубликате (двумя независимыми рецензентами)?',critical:false},
+ {id:'i6',q:'6. Выполнялось ли извлечение данных в дубликате?',critical:false},
+ {id:'i7',q:'7. Представили ли авторы список исключённых исследований с обоснованием исключения?',critical:true},
+ {id:'i8',q:'8. Описали ли авторы включённые исследования адекватно (популяция, вмешательство, сравнение, исходы, дизайн)?',critical:false},
+ {id:'i9',q:'9. Использовали ли авторы адекватные методы оценки риска смещений отдельных исследований?',critical:true},
+ {id:'i10',q:'10. Сообщили ли авторы об источниках финансирования включённых исследований?',critical:false},
+ {id:'i11',q:'11. Использовали ли авторы адекватные методы статистического объединения результатов (если проводился мета-анализ)?',critical:true,meta:true},
+ {id:'i12',q:'12. Оценили ли авторы влияние риска смещений отдельных исследований на объединённый результат (если проводился мета-анализ)?',critical:false,meta:true},
+ {id:'i13',q:'13. Учитывали ли авторы риск смещений отдельных исследований при интерпретации результатов обзора?',critical:true},
+ {id:'i14',q:'14. Обсудили ли авторы адекватно гетерогенность результатов?',critical:false},
+ {id:'i15',q:'15. Провели ли авторы адекватную оценку публикационного смещения (если проводился мета-анализ)?',critical:true,meta:true},
+ {id:'i16',q:'16. Сообщили ли авторы об конфликтах интересов, включая финансирование самого обзора?',critical:false}
+];
+const LEVELS=['Высокое','Умеренное','Низкое','Критически низкое'];
+const LCLS=['high','mod','low','crit'];
+function overall(answers){
+  // answers: массив длины 16: 0=Да, 1=Частично да, 2=Нет, 3=Нет мета-анализа, null=не отвечено
+  let flaws=0,weak=0,answered=0;
+  ITEMS.forEach((it,i)=>{
+    const a=answers?answers[i]:null;
+    if(a==null)return;
+    answered++;
+    if(a===3)return; // «Нет мета-анализа» — пункт не применим, не считается
+    if(it.critical&&a===2)flaws++;
+    else if(a===1||a===2)weak++;
+  });
+  if(answered<ITEMS.length)return{level:null,label:'—',cls:'ni',flaws,weak,answered};
+  const level=flaws>1?3:flaws===1?2:weak>1?1:0;
+  return{level,label:LEVELS[level],cls:LCLS[level],flaws,weak,answered};
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_amstar_2';
+let studies=[],seq=0;
+function newStudy(name){return{uid:++seq,name:name||'',answers:{},note:''};}
+function ansArr(st){return ITEMS.map(it=>st.answers[it.id]!=null?st.answers[it.id]:null);}
+function render(){
+  save();
+  const box=$('#studies');
+  if(!studies.length){
+    box.innerHTML='<div class="empty">Обзоров пока нет. Нажмите «Добавить обзор» или «Пример».</div>';
+    $('#summary').style.display='none';return;
+  }
+  box.innerHTML=studies.map(st=>{
+    const ov=overall(ansArr(st));
+    return`<div class="study" data-uid="${st.uid}">
+      <div class="study-head">
+        <input type="text" value="${esc(st.name)}" placeholder="Название обзора (автор, год)" data-name="${st.uid}">
+        <span class="band ${ov.cls}">Итог: ${esc(ov.label)}</span>
+        <span class="hint" style="margin:0">крит. недостатков: ${ov.flaws} · слабостей: ${ov.weak} · заполнено ${ov.answered}/16</span>
+        <button class="sm danger" data-del="${st.uid}">Удалить</button>
+      </div>
+      ${ITEMS.map(it=>{
+        const opts=it.meta?OPTS.concat([META_OPT]):OPTS;
+        return`<div class="item"><div class="q">${esc(it.q)}${it.critical?'<span class="crit">КРИТ</span>':''}</div><div class="opts">
+          ${opts.map((t,oi)=>{
+            const checked=st.answers[it.id]===oi;
+            return`<label class="opt${checked?' checked':''}"><input type="radio" name="a_${st.uid}_${it.id}" data-uid="${st.uid}" data-item="${it.id}" data-opt="${oi}" ${checked?'checked':''}><span>${esc(t)}</span></label>`;
+          }).join('')}
+        </div></div>`;
+      }).join('')}
+      <div class="item"><input class="note-in" data-note="${st.uid}" placeholder="Примечания и обоснование (необязательно): протокол, регистрация, детали поиска…" value="${esc(st.note)}">
+      ${ov.answered<ITEMS.length?'<div class="note warn">Итог появится после заполнения всех 16 пунктов.</div>':''}</div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-name]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.name);st.name=el.value;save();renderSummary();
+  }));
+  box.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.note);st.note=el.value;save();
+  }));
+  box.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click',()=>{
+    const i=studies.findIndex(s=>s.uid===+el.dataset.del);
+    if(i>=0)studies.splice(i,1);render();
+  }));
+  box.querySelectorAll('input[type=radio]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.uid);
+    st.answers[el.dataset.item]=+el.dataset.opt;render();
+  }));
+  renderSummary();
+}
+function renderSummary(){
+  if(!studies.length){$('#summary').style.display='none';return;}
+  $('#summary').style.display='';
+  $('#sumtable').innerHTML=`<table><tr><th>Обзор</th><th>Крит. недостатки</th><th>Некрит. слабости</th><th>Заполнено</th><th>Итог</th></tr>
+    ${studies.map(st=>{
+      const ov=overall(ansArr(st));
+      return`<tr><td>${esc(st.name||'(без названия)')}</td><td class="num">${ov.flaws}</td><td class="num">${ov.weak}</td>
+        <td class="num">${ov.answered}/16</td><td><span class="band ${ov.cls}">${esc(ov.label)}</span></td></tr>`;
+    }).join('')}</table>`;
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify({studies,seq}));}catch(e){}}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+$('#exp_csv').onclick=()=>{
+  if(!studies.length)return alert('Добавьте хотя бы один обзор.');
+  const head=['study',...ITEMS.map(i=>i.id),'critical_flaws','weaknesses','overall','note'];
+  const rows=studies.map(st=>{
+    const ov=overall(ansArr(st));
+    return[st.name,...ITEMS.map(it=>{
+      const a=st.answers[it.id];
+      return a!=null?(a===3?META_OPT:OPTS[a]):'';
+    }),ov.flaws,ov.weak,ov.label,st.note];
+  });
+  const csv=[head,...rows.map(r=>r.map(csvEscape))].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download='amstar-2.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+$('#add').onclick=()=>{studies.push(newStudy(''));render();};
+$('#example').onclick=()=>{
+  const yes={};ITEMS.forEach(it=>{yes[it.id]=0;});
+  const st1=newStudy('Smith 2020 (обзор РКИ, зарегистрирован в PROSPERO)');
+  st1.answers=Object.assign({},yes,{i10:2});
+  st1.note='Все пункты выполнены, кроме сообщения о финансировании включённых исследований (1 некритическая слабость).';
+  const st2=newStudy('Ivanov 2022 (обзор без регистрации протокола)');
+  st2.answers=Object.assign({},yes,{i2:2,i5:1,i6:2,i8:1,i10:2,i14:1});
+  st2.note='Протокол не зарегистрирован (критический пункт 2 — «Нет»): 1 критический недостаток → Низкое. Дополнительно 5 некритических слабостей.';
+  studies=[st1,st2];render();
+};
+$('#clear').onclick=()=>{
+  if(studies.length&&!confirm('Удалить все обзоры?'))return;
+  studies=[];render();
+};
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){studies=s.studies||[];seq=s.seq||0;}
+}catch(e){}
+render();
+</script>
+</body>
+</html>

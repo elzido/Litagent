@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Альфа Кронбаха — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+
+.svgbox svg{width:100%;height:auto;display:block}
+.svgbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Альфа Кронбаха</h1>
+  <span class="sub">внутренняя согласованность шкалы</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="export">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+<label class="f">Матрица: строка = респондент, столбцы = пункты шкалы</label>
+<textarea id="matrix" class="tall" placeholder="1; 2; 3&#10;2; 3; 4&#10;3; 4; 5&#10;4; 5; 6&#10;5; 6; 7"></textarea>
+<p class="hint">Разделители ; или таб. Все пункты должны измерять одну конструкцию; обратные пункты перекодируйте заранее. Пропуски не поддерживаются — удалите неполные строки.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Вставьте матрицу слева.</div></div>
+</main>
+<script>
+'use strict';
+const LS='litagent_module_cronbach_alpha';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:type||'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+function fmt(x,d){return x==null||!isFinite(x)?'—':Number(x).toFixed(d==null?3:d);}
+function parseNum(s){s=String(s??'').trim().replace(/\s/g,'');s=s.replace(/,(?=\d{3}(\D|$))/g,'');return parseFloat(s.replace(',','.'));}
+
+function parseMatrix(text){
+  const rows=[],bad=[];
+  String(text).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(line=>{
+    const vals=line.split(/[;\t\s]+/).filter(x=>x!=='').map(parseNum);
+    if(vals.some(v=>!isFinite(v))){bad.push(line);return;}
+    rows.push(vals);
+  });
+  const k=rows.length?rows[0].length:0;
+  const rect=rows.filter(r=>r.length===k);
+  return{rows:rect,bad:bad.length+rows.length-rect.length,k};
+}
+function variance(a){const m=a.reduce((s,x)=>s+x,0)/a.length;return a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1);}
+function corr(a,b){
+  const n=a.length,ma=a.reduce((s,x)=>s+x,0)/n,mb=b.reduce((s,x)=>s+x,0)/n;
+  let sab=0,sa=0,sb=0;
+  for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2;}
+  return(sa>0&&sb>0)?sab/Math.sqrt(sa*sb):0;
+}
+function alphaOf(cols){
+  const k=cols.length,n=cols[0].length;
+  if(k<2||n<2)return null;
+  const totals=Array.from({length:n},(_,i)=>cols.reduce((s,c)=>s+c[i],0));
+  const vt=variance(totals);
+  if(vt<=0)return null;
+  const vs=cols.reduce((s,c)=>s+variance(c),0);
+  return k/(k-1)*(1-vs/vt);
+}
+function cronbach(rows){
+  const n=rows.length,k=rows[0]?rows[0].length:0;
+  if(n<2||k<2)return{err:'Нужно ≥2 респондентов и ≥2 пунктов.'};
+  const cols=Array.from({length:k},(_,j)=>rows.map(r=>r[j]));
+  const alpha=alphaOf(cols);
+  if(alpha==null)return{err:'Нулевая дисперсия суммы — α не определена.'};
+  const inter=[];
+  for(let i=0;i<k;i++)for(let j=i+1;j<k;j++)inter.push(corr(cols[i],cols[j]));
+  const rbar=inter.reduce((s,x)=>s+x,0)/inter.length;
+  const stdAlpha=k*rbar/(1+(k-1)*rbar);
+  const items=cols.map((c,j)=>{
+    const rest=Array.from({length:n},(_,i)=>cols.reduce((s,cc,q)=>q===j?s:s+cc[i],0));
+    const without=alphaOf(cols.filter((_,q)=>q!==j));
+    return{item:j+1,itemTotal:corr(c,rest),alphaWithout:k>2?without:null};
+  });
+  return{n,k,alpha,stdAlpha,rbar,items};
+}
+/* ==== UI ==== */
+let last=null;
+function render(){
+  const d=parseMatrix($('#matrix').value),box=$('#out');
+  if(!d.rows.length){box.innerHTML='<div class="empty">Вставьте матрицу слева.</div>';last=null;return;}
+  const r=cronbach(d.rows);
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';last=null;return;}
+  last=r;
+  const trs=r.items.map(it=>`<tr><td class="num">${it.item}</td><td class="num">${fmt(it.itemTotal)}</td><td class="num">${it.alphaWithout==null?'—':fmt(it.alphaWithout)}</td><td>${it.itemTotal<0.3?'<span style="color:var(--warn)">слабая связь</span>':''}${it.alphaWithout!=null&&it.alphaWithout>r.alpha+0.02?' <span style="color:var(--warn)">α вырастет без пункта</span>':''}</td></tr>`).join('');
+  const lvl=r.alpha>=0.9?'отличная (возможна избыточность пунктов)':r.alpha>=0.8?'хорошая':r.alpha>=0.7?'приемлемая':r.alpha>=0.6?'сомнительная':'низкая';
+  box.innerHTML=`<div class="card"><h3>α Кронбаха (n = ${r.n}, пунктов ${r.k})</h3>
+    <div class="big">
+      <div class="res"><b>${fmt(r.alpha)}</b><span>α (${lvl})</span></div>
+      <div class="res"><b>${fmt(r.stdAlpha)}</b><span>стандартизованная α (средняя r = ${fmt(r.rbar)})</span></div>
+    </div>
+    <table><tr><th>Пункт</th><th>Item-total r</th><th>α без пункта</th><th>Заметки</th></tr>${trs}</table>
+    ${d.bad?'<div class="note warn">Пропущено строк: '+d.bad+' (нечисловые или разной длины).</div>':''}
+    <div class="note">α зависит от числа пунктов и средней корреляции; высокая α не доказывает одномерность. Ориентиры: ≥0.7 приемлемо для исследований, ≥0.8–0.9 для практики.</div></div>`;
+}
+function example(){$('#matrix').value='1; 2; 3\n2; 3; 4\n3; 4; 5\n4; 5; 6\n5; 6; 7';render();saveGeneric();}
+$('#export').onclick=()=>{
+  if(!last)return alert('Нет данных.');
+  const rows=[['item','item_total_r','alpha_without'],...last.items.map(it=>[it.item,it.itemTotal,it.alphaWithout]),
+    [],['n','k','alpha','std_alpha','mean_r'],[last.n,last.k,last.alpha,last.stdAlpha,last.rbar]];
+  download('cronbach.csv',rows.map(x=>x.map(csvEscape).join(',')).join('\n'));
+};
+
+/* ---- общая проводка UI ---- */
+function saveGeneric(){try{const v={};document.querySelectorAll('.left [id]').forEach(el=>{if(el.type==='file')return;v[el.id]=el.value;});
+  localStorage.setItem(LS,JSON.stringify({fields:v,extra:typeof extraSave==='function'?extraSave():null}));}catch(e){}}
+function loadGeneric(){try{const s=JSON.parse(localStorage.getItem(LS));
+  if(s&&s.fields){Object.keys(s.fields).forEach(k=>{const el=document.getElementById(k);if(el&&el.type!=='file')el.value=s.fields[k];});
+  if(s.extra&&typeof extraLoad==='function')extraLoad(s.extra);}}catch(e){}}
+if(typeof example==='function')$('#example').onclick=example;
+$('#clear').onclick=typeof clearAll==='function'?clearAll:()=>{document.querySelectorAll('.left input:not([type=file]),.left textarea').forEach(el=>el.value='');render();saveGeneric();};
+let _t=null;
+document.querySelectorAll('.left input,.left textarea,.left select').forEach(el=>el.addEventListener('input',()=>{clearTimeout(_t);_t=setTimeout(()=>{render();saveGeneric();},300);}));
+loadGeneric();render();
+
+</script>
+</body>
+</html>

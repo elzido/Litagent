@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Скрининг исследований — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:150px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+textarea.tall{height:220px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:130px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.progress{height:8px;background:var(--panel2);border-radius:5px;overflow:hidden;display:flex;margin:8px 0}
+.progress i{display:block;height:100%}
+.progress .pi{background:var(--ok)}.progress .pm{background:var(--warn)}.progress .pe{background:var(--bad)}
+.rec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:10px;cursor:pointer}
+.rec.cur{border-color:var(--accent)}
+.rec .t{font-weight:600;font-size:13.5px}
+.rec .meta{color:var(--muted);font-size:12px;margin-top:3px}
+.rec .ab{font-size:12.5px;color:var(--text);margin-top:8px;display:none;white-space:pre-wrap}
+.rec.open .ab{display:block}
+.rec .acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;align-items:center}
+.badge{font-size:11px;border-radius:10px;padding:2px 9px;border:1px solid var(--line2);color:var(--muted)}
+.badge.include{color:var(--ok);border-color:var(--ok)}
+.badge.maybe{color:var(--warn);border-color:var(--warn)}
+.badge.exclude{color:var(--bad);border-color:var(--bad)}
+.badge.score{color:var(--info);border-color:var(--info);font-family:var(--mono)}
+button.dec{padding:3px 10px;font-size:12px}
+button.dec.include.on{background:var(--ok);border-color:var(--ok);color:#0d1a10}
+button.dec.maybe.on{background:var(--warn);border-color:var(--warn);color:#1a1508}
+button.dec.exclude.on{background:var(--bad);border-color:var(--bad);color:#1a0d0d}
+button.dec.undecided.on{background:var(--panel2);border-color:var(--line2)}
+mark.inc{background:#2c4a33;color:#a5e2b3;border-radius:3px;padding:0 2px}
+mark.exc{background:#4a2c2c;color:#eba3a3;border-radius:3px;padding:0 2px}
+.reason{margin-top:7px;display:none}
+.rec.dec-exclude .reason{display:flex;gap:6px}
+.reason input{font-size:12px;padding:5px 8px}
+.kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--muted)}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Скрининг исследований</h1>
+  <span class="sub">title/abstract · аналог Rayyan · всё локально</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="prisma">Счётчики PRISMA</button>
+  <button class="sm" id="saveproj">Проект ↓</button>
+  <button class="sm" id="loadproj">Проект ↑</button>
+  <button class="primary sm" id="export">Решения CSV</button>
+  <button class="sm" id="clear">Очистить</button>
+</header>
+<main>
+  <div class="left">
+    <div class="tabs">
+      <button id="tab_import" class="on">Импорт</button>
+      <button id="tab_criteria">Критерии</button>
+    </div>
+    <div id="pane_import">
+      <label class="f">Файл выгрузки (RIS, PubMed .nbib/MEDLINE, CSV, TSV)</label>
+      <input type="file" id="file" accept=".ris,.nbib,.txt,.csv,.tsv,.medline" style="font-size:12.5px">
+      <label class="f">Или вставьте текст выгрузки</label>
+      <textarea id="paste" class="tall" placeholder="RIS: TY  - JOUR / TI  - … / ER  -&#10;PubMed: PMID- … / TI  - … / AB  - …&#10;CSV: title,abstract,authors,year,doi"></textarea>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="primary sm" id="import">Импортировать</button>
+        <span class="hint" style="margin:0">Дубликаты (DOI или название+год) убираются автоматически.</span>
+      </div>
+      <div id="import_log"></div>
+      <p class="hint">Записи никуда не отправляются: разбор, ранжирование и решения — в вашем браузере. Проект автосохраняется на этом устройстве (localStorage).</p>
+    </div>
+    <div id="pane_criteria" style="display:none">
+      <label class="f">Понятия включения (по строке на понятие; запятая = синонимы)</label>
+      <textarea id="inc" placeholder="CRISPR, Cas9, gene editing&#10;sickle cell disease, SCD, sickle cell anemia"></textarea>
+      <p class="hint">Совпадения подсвечиваются зелёным и повышают место записи в списке. Ранжирование — страховка с высокой полнотой: оно только сортирует, решения принимаете вы.</p>
+      <label class="f">Сигналы исключения (по строке; запятая = синонимы)</label>
+      <textarea id="exc" placeholder="review, meta-analysis&#10;mouse, murine, in vitro"></textarea>
+      <p class="hint">Совпадения подсвечиваются красным и помечаются ⚑ — запись НЕ удаляется автоматически.</p>
+      <label class="f">Фильтр списка</label>
+      <select id="filter">
+        <option value="all">Все записи</option>
+        <option value="undecided">Без решения</option>
+        <option value="include">Включённые</option>
+        <option value="maybe">Возможно</option>
+        <option value="exclude">Исключённые</option>
+        <option value="flag">С сигналами исключения ⚑</option>
+      </select>
+      <label class="f">Поиск по названию/аннотации</label>
+      <input type="text" id="query" placeholder="слово…">
+      <div class="toolbar" style="margin-top:10px">
+        <button class="sm" id="rank">Переранжировать</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Прогресс</h3>
+      <div class="progress" id="progress"></div>
+      <div class="hint" id="progress_text">Записей пока нет.</div>
+      <p class="hint">Клавиши: <span class="kbd">i</span> включить · <span class="kbd">m</span> возможно · <span class="kbd">e</span> исключить · <span class="kbd">u</span> сбросить · <span class="kbd">j</span>/<span class="kbd">k</span> вниз/вверх · <span class="kbd">пробел</span> раскрыть аннотацию. Работают, когда курсор не в поле ввода.</p>
+    </div>
+  </div>
+  <div class="right" id="out"><div class="empty">Импортируйте выгрузку слева или нажмите «Пример».</div></div>
+</main>
+<input type="file" id="projfile" accept=".json" style="display:none">
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_screening_tool';
+
+/* ---- чистые функции: разбор выгрузок ---- */
+function normDoi(s){
+  return String(s||'').trim().toLowerCase()
+    .replace(/^https?:\/\/(dx\.)?doi\.org\//,'').replace(/^doi:\s*/,'').replace(/[.\s]+$/,'');
+}
+function normTitle(s){
+  return String(s||'').toLowerCase().replace(/[^a-zа-яё0-9]+/gi,' ').trim();
+}
+function parseRIS(text){
+  const out=[];let cur=null;
+  for(const raw of text.split(/\r?\n/)){
+    const m=raw.match(/^([A-Z][A-Z0-9])\s\s?-\s?(.*)$/);
+    if(!m)continue;
+    const tag=m[1],val=m[2].trim();
+    if(tag==='TY'){cur={title:'',abstract:'',authors:[],year:null,doi:'',journal:'',source:'RIS'};out.push(cur);}
+    if(!cur)continue;
+    if(tag==='TI'||tag==='T1')cur.title=val;
+    else if(tag==='AB'||tag==='N2')cur.abstract+=(cur.abstract?' ':'')+val;
+    else if(tag==='AU'||tag==='A1')cur.authors.push(val);
+    else if(tag==='PY'||tag==='Y1'){const y=val.match(/\d{4}/);if(y)cur.year=parseInt(y[0],10);}
+    else if(tag==='DO')cur.doi=val;
+    else if(tag==='T2'||tag==='JO'||tag==='JF')cur.journal=val;
+    else if(tag==='ER')cur=null;
+  }
+  return out;
+}
+function parseNBIB(text){
+  const out=[];let cur=null,lastTag=null;
+  for(const raw of text.split(/\r?\n/)){
+    if(/^\s*$/.test(raw)){continue;}
+    const m=raw.match(/^([A-Z]{2,4})\s*-\s?(.*)$/);
+    if(m){
+      const tag=m[1],val=m[2].trim();
+      if(tag==='PMID'){cur={title:'',abstract:'',authors:[],year:null,doi:'',journal:'',source:'PubMed',pmid:val};out.push(cur);}
+      if(!cur){lastTag=null;continue;}
+      lastTag=tag;
+      applyNbib(cur,tag,val);
+    }else if(/^\s+/.test(raw)&&cur&&lastTag){
+      applyNbib(cur,lastTag,raw.trim(),true);   // строки продолжения поля
+    }
+  }
+  return out;
+}
+function applyNbib(cur,tag,val,cont){
+  if(tag==='TI')cur.title+=(cont?' ':'')+val;
+  else if(tag==='AB')cur.abstract+=(cur.abstract?' ':'')+val;
+  else if(tag==='FAU'||tag==='AU')cur.authors.push(val);
+  else if(tag==='DP'&&!cont){const y=val.match(/\d{4}/);if(y)cur.year=parseInt(y[0],10);}
+  else if(tag==='JT'||tag==='TA')cur.journal=val;
+  else if(tag==='AID'&&/\[doi\]/i.test(val))cur.doi=val.replace(/\s*\[doi\]\s*/i,'');
+  else if(tag==='LID'&&!cur.doi&&/\[doi\]/i.test(val))cur.doi=val.replace(/\s*\[doi\]\s*/i,'');
+}
+function splitCsvLine(line,d){
+  const out=[];let cur='',q=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(q){
+      if(c==='"'){if(line[i+1]==='"'){cur+='"';i++;}else q=false;}
+      else cur+=c;
+    }else if(c==='"')q=true;
+    else if(c===d){out.push(cur);cur='';}
+    else cur+=c;
+  }
+  out.push(cur);
+  return out.map(s=>s.trim());
+}
+const CSV_COLS={title:['title','название','заголовок','ti'],abstract:['abstract','аннотация','абстракт','ab'],
+  authors:['authors','author','авторы','au'],year:['year','год','py'],doi:['doi','do'],
+  journal:['journal','журнал','source','t2','jo'],pmid:['pmid']};
+function parseDelimited(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  if(!lines.length)return[];
+  const first=lines[0];
+  const delim=first.includes('\t')?'\t':(first.split(';').length>first.split(',').length?';':',');
+  const head=splitCsvLine(first,delim).map(h=>h.toLowerCase().replace(/^["']|["']$/g,''));
+  const map={};
+  head.forEach((h,i)=>{for(const k in CSV_COLS)if(CSV_COLS[k].includes(h))map[k]=i;});
+  const hasHeader=map.title!=null||map.abstract!=null;
+  const out=[];
+  (hasHeader?lines.slice(1):lines).forEach(line=>{
+    const cells=splitCsvLine(line,delim);
+    const get=k=>map[k]!=null?(cells[map[k]]||''):'';
+    const rec=hasHeader
+      ?{title:get('title'),abstract:get('abstract'),authors:get('authors')?get('authors').split(/;\s*/):[],
+        year:parseInt(get('year'),10)||null,doi:get('doi'),journal:get('journal'),source:'CSV',pmid:get('pmid')}
+      :{title:cells[0]||'',abstract:cells[1]||'',authors:[],year:null,doi:'',journal:'',source:'CSV'};
+    if(rec.title||rec.abstract)out.push(rec);
+  });
+  return out;
+}
+function parseRecords(text){
+  const t=text.trim();
+  if(!t)return[];
+  if(/^TY\s\s?-/m.test(t)&&/^ER\s\s?-/m.test(t))return parseRIS(t);
+  if(/^PMID\s*-/m.test(t))return parseNBIB(t);
+  if(/^([A-Z]{2,4})\s+-/m.test(t)&&/\n\s{2,}\S/.test(t))return parseNBIB(t);
+  return parseDelimited(t);
+}
+function dedup(records){
+  const seen=new Set(),kept=[];let removed=0;
+  for(const r of records){
+    const doi=normDoi(r.doi);
+    const key=doi?('doi:'+doi):('t:'+normTitle(r.title)+'|'+(r.year||''));
+    if(!r.title&&!r.abstract){removed++;continue;}
+    if(seen.has(key)){removed++;continue;}
+    seen.add(key);kept.push(r);
+  }
+  return{kept,removed};
+}
+
+/* ---- критерии и ранжирование ---- */
+function parseConcepts(text){
+  return String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean)
+    .map(l=>l.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)).filter(a=>a.length);
+}
+function termRe(term){
+  const e=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return new RegExp('(^|[^a-zа-яё0-9])('+e+')([^a-zа-яё0-9]|$)','i');
+}
+function scoreRecord(rec,concepts,excludes){
+  const title=(rec.title||'').toLowerCase(),abs=(rec.abstract||'').toLowerCase();
+  let score=0;const hits=[];
+  concepts.forEach((syn,i)=>{
+    const inT=syn.some(s=>termRe(s).test(title));
+    const inA=syn.some(s=>termRe(s).test(abs));
+    if(inT||inA){score+=inT?2:1;hits.push(i);}
+  });
+  let flags=0;
+  excludes.forEach(syn=>{if(syn.some(s=>termRe(s).test(title)||termRe(s).test(abs)))flags++;});
+  return{score,hits,flags};
+}
+function highlight(text,concepts,excludes){
+  const terms=[];
+  concepts.flat().forEach(t=>terms.push({t,cls:'inc'}));
+  excludes.flat().forEach(t=>terms.push({t,cls:'exc'}));
+  if(!terms.length)return esc(text);
+  terms.sort((a,b)=>b.t.length-a.t.length);   // длинные (многословные) термины раньше коротких
+  const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const pat=terms.map(x=>escRe(esc(x.t))).join('|');
+  // один проход: граница слева съедается, справа — lookahead (не мешает соседнему совпадению);
+  // alternation не даёт попасть внутрь уже вставленной разметки <mark>
+  const re=new RegExp('(^|[^\\wа-яё])('+pat+')(?![\\wа-яё])','gi');
+  return esc(text).replace(re,(m,a,b)=>{
+    const low=b.toLowerCase();
+    const hit=terms.find(x=>esc(x.t).toLowerCase()===low);
+    return a+'<mark class="'+(hit?hit.cls:'inc')+'">'+b+'</mark>';
+  });
+}
+function prismaCounts(records,dupRemoved){
+  const n=records.length;
+  const c={identified:n+dupRemoved,duplicates:dupRemoved,screened:n,
+    include:0,maybe:0,exclude:0,undecided:0};
+  records.forEach(r=>{c[r.decision]=(c[r.decision]||0)+1;});
+  return c;
+}
+function decisionsCsv(records){
+  const head='n,title,authors,year,doi,journal,decision,reason,score,flags';
+  const rows=records.map((r,i)=>[i+1,r.title,(r.authors||[]).join('; '),r.year||'',normDoi(r.doi),
+    r.journal||'',r.decision,r.reason||'',r._score||0,r._flags||0]);
+  const ce=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  return [head,...rows.map(r=>r.map(ce).join(','))].join('\n');
+}
+function prismaText(c){
+  return ['Счётчики для PRISMA 2020 (вставьте в генератор PRISMA-диаграммы):',
+    'Найдено записей (identified): '+c.identified,
+    'Удалено дубликатов: '+c.duplicates,
+    'Прошло скрининг title/abstract: '+c.screened,
+    'Исключено на скрининге: '+c.exclude,
+    '«Возможно» (нужен полный текст): '+c.maybe,
+    'Включено после скрининга: '+c.include,
+    'Без решения: '+c.undecided].join('\n');
+}
+
+/* ==== UI ==== */
+const S={records:[],dupRemoved:0,concepts:[],excludes:[],filter:'all',query:'',cur:0,tab:'import'};
+let uid=1;
+
+function reScore(){
+  S.records.forEach(r=>{const s=scoreRecord(r,S.concepts,S.excludes);r._score=s.score;r._flags=s.flags;});
+}
+function rank(){
+  reScore();
+  S.records.sort((a,b)=>(b._score-a._score)||((b.year||0)-(a.year||0))||(a.title||'').localeCompare(b.title||''));
+  S.cur=0;render();save();
+}
+function visible(){
+  const q=S.query.toLowerCase();
+  return S.records.filter(r=>{
+    if(S.filter==='flag'&&!r._flags)return false;
+    if(S.filter!=='all'&&S.filter!=='flag'&&r.decision!==S.filter)return false;
+    if(q&&!((r.title||'').toLowerCase().includes(q)||(r.abstract||'').toLowerCase().includes(q)))return false;
+    return true;
+  });
+}
+function setDecision(rec,d){
+  rec.decision=d;
+  if(d!=='exclude')rec.reason='';
+  render();save();
+}
+function render(){
+  const box=$('#out');
+  const vis=visible();
+  if(!S.records.length){box.innerHTML='<div class="empty">Импортируйте выгрузку слева или нажмите «Пример».</div>';renderProgress();return;}
+  if(!vis.length){box.innerHTML='<div class="empty">Под фильтр ничего не подходит.</div>';renderProgress();return;}
+  if(S.cur>=vis.length)S.cur=vis.length-1;
+  box.innerHTML=vis.map((r,i)=>{
+    const meta=[(r.authors||[]).slice(0,3).join(', ')+(r.authors&&r.authors.length>3?' и др.':''),r.year,r.journal].filter(Boolean).map(esc).join(' · ');
+    const ab=r.abstract?highlight(r.abstract,S.concepts,S.excludes):'<i style="color:var(--muted)">аннотации нет</i>';
+    return `<div class="rec${i===S.cur?' cur':''}${r._open?' open':''} dec-${r.decision}" data-i="${i}">
+      <div class="t">${highlight(r.title||'(без названия)',S.concepts,S.excludes)}</div>
+      <div class="meta">${meta}${normDoi(r.doi)?' · DOI: '+esc(normDoi(r.doi)):''}</div>
+      <div class="ab">${ab}</div>
+      <div class="acts">
+        <span class="badge score" title="релевантность: совпадения понятий включения">★ ${r._score||0}</span>
+        ${r._flags?'<span class="badge exclude" title="сигналы исключения">⚑ '+r._flags+'</span>':''}
+        <span class="badge ${r.decision}">${{undecided:'без решения',include:'включено',maybe:'возможно',exclude:'исключено'}[r.decision]}</span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="dec include${r.decision==='include'?' on':''}" data-d="include">Включить <span class="kbd">i</span></button>
+        <button class="dec maybe${r.decision==='maybe'?' on':''}" data-d="maybe">Возможно <span class="kbd">m</span></button>
+        <button class="dec exclude${r.decision==='exclude'?' on':''}" data-d="exclude">Исключить <span class="kbd">e</span></button>
+        <button class="dec undecided${r.decision==='undecided'?' on':''}" data-d="undecided">Сброс <span class="kbd">u</span></button>
+      </div>
+      <div class="reason"><input type="text" placeholder="причина исключения (например: не та популяция, review, animal study)" value="${esc(r.reason||'')}" data-reason="${i}"></div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.rec').forEach(el=>{
+    const i=+el.dataset.i,r=vis[i];
+    el.addEventListener('click',ev=>{
+      if(ev.target.closest('button')||ev.target.closest('input'))return;
+      S.cur=i;r._open=!r._open;render();
+    });
+    el.querySelectorAll('button.dec').forEach(b=>b.addEventListener('click',ev=>{
+      ev.stopPropagation();S.cur=i;setDecision(r,b.dataset.d);
+    }));
+    const ri=el.querySelector('[data-reason]');
+    if(ri)ri.addEventListener('input',()=>{r.reason=ri.value;save();});
+  });
+  renderProgress();
+}
+function renderProgress(){
+  const c=prismaCounts(S.records,S.dupRemoved);
+  const n=Math.max(1,c.screened);
+  $('#progress').innerHTML=`<i class="pi" style="width:${c.include/n*100}%"></i><i class="pm" style="width:${c.maybe/n*100}%"></i><i class="pe" style="width:${c.exclude/n*100}%"></i>`;
+  $('#progress_text').textContent=S.records.length
+    ?`Всего ${c.screened} (дубликатов убрано: ${c.duplicates}) · включено ${c.include} · возможно ${c.maybe} · исключено ${c.exclude} · без решения ${c.undecided}`
+    :'Записей пока нет.';
+}
+function save(){
+  try{
+    localStorage.setItem(LS,JSON.stringify({records:S.records,dupRemoved:S.dupRemoved,
+      inc:$('#inc').value,exc:$('#exc').value,filter:S.filter}));
+  }catch(e){/* переполнение localStorage — проект можно сохранить файлом */}
+}
+function load(){
+  try{
+    const s=JSON.parse(localStorage.getItem(LS));
+    if(s&&Array.isArray(s.records)){
+      S.records=s.records;S.dupRemoved=s.dupRemoved||0;
+      $('#inc').value=s.inc||'';$('#exc').value=s.exc||'';
+      S.filter=s.filter||'all';$('#filter').value=S.filter;
+      S.concepts=parseConcepts(s.inc);S.excludes=parseConcepts(s.exc);
+      reScore();render();
+    }
+  }catch(e){}
+}
+function doImport(text){
+  const parsed=parseRecords(text);
+  if(!parsed.length){$('#import_log').innerHTML='<div class="note bad">Не распознано ни одной записи. Поддерживаются RIS, PubMed .nbib/MEDLINE, CSV/TSV.</div>';return;}
+  const merged=S.records.concat(parsed.map(r=>({...r,decision:'undecided',reason:''})));
+  const dd=dedup(merged);
+  S.records=dd.kept;S.dupRemoved+=dd.removed;
+  $('#import_log').innerHTML=`<div class="note">Добавлено записей: ${parsed.length}. Убрано дубликатов: ${dd.removed}. Всего в проекте: ${S.records.length}.</div>`;
+  rank();
+}
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:type||'text/csv'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function setTab(t){
+  S.tab=t;
+  $('#tab_import').classList.toggle('on',t==='import');
+  $('#tab_criteria').classList.toggle('on',t==='criteria');
+  $('#pane_import').style.display=t==='import'?'':'none';
+  $('#pane_criteria').style.display=t==='criteria'?'':'none';
+}
+
+$('#tab_import').onclick=()=>setTab('import');
+$('#tab_criteria').onclick=()=>setTab('criteria');
+$('#import').onclick=()=>doImport($('#paste').value);
+$('#file').addEventListener('change',()=>{
+  const f=$('#file').files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{doImport(String(rd.result));$('#file').value='';};
+  rd.readAsText(f);
+});
+$('#inc').addEventListener('input',()=>{S.concepts=parseConcepts($('#inc').value);rank();});
+$('#exc').addEventListener('input',()=>{S.excludes=parseConcepts($('#exc').value);rank();});
+$('#filter').addEventListener('change',()=>{S.filter=$('#filter').value;S.cur=0;render();save();});
+$('#query').addEventListener('input',()=>{S.query=$('#query').value;S.cur=0;render();});
+$('#rank').onclick=rank;
+$('#export').onclick=()=>{
+  if(!S.records.length)return alert('Нет записей для экспорта.');
+  download('screening-decisions.csv',decisionsCsv(S.records));
+};
+$('#prisma').onclick=()=>{
+  if(!S.records.length)return alert('Нет записей.');
+  const c=prismaCounts(S.records,S.dupRemoved);
+  $('#out').innerHTML=`<div class="card"><h3>Счётчики PRISMA 2020</h3>
+    <div class="big">
+      <div class="res"><b>${c.identified}</b><span>найдено</span></div>
+      <div class="res"><b>${c.duplicates}</b><span>дубликатов убрано</span></div>
+      <div class="res"><b>${c.screened}</b><span>скрининг</span></div>
+      <div class="res"><b>${c.exclude}</b><span>исключено</span></div>
+      <div class="res"><b>${c.maybe}</b><span>возможно</span></div>
+      <div class="res"><b>${c.include}</b><span>включено</span></div>
+    </div>
+    <div class="formula">${esc(prismaText(c))}</div>
+    <div class="toolbar" style="margin-top:10px"><button class="sm" id="pcopy">Копировать текст</button>
+    <button class="sm" id="pback">← К списку</button></div>
+    <div class="note">Перенесите числа в модуль «Генератор PRISMA-диаграммы» (каталог модулей). Записи «возможно» требуют скрининга полного текста.</div></div>`;
+  $('#pcopy').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(prismaText(c));
+  $('#pback').onclick=render;
+};
+$('#saveproj').onclick=()=>{
+  if(!S.records.length)return alert('Нет записей.');
+  download('screening-project.json',JSON.stringify({records:S.records,dupRemoved:S.dupRemoved,
+    inc:$('#inc').value,exc:$('#exc').value},null,1),'application/json');
+};
+$('#loadproj').onclick=()=>$('#projfile').click();
+$('#projfile').addEventListener('change',()=>{
+  const f=$('#projfile').files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const s=JSON.parse(String(rd.result));
+      if(!Array.isArray(s.records))throw new Error('нет records');
+      S.records=s.records;S.dupRemoved=s.dupRemoved||0;
+      $('#inc').value=s.inc||'';$('#exc').value=s.exc||'';
+      S.concepts=parseConcepts(s.inc);S.excludes=parseConcepts(s.exc);
+      rank();
+    }catch(e){alert('Не похоже на проект скрининга: '+e.message);}
+    $('#projfile').value='';
+  };
+  rd.readAsText(f);
+});
+$('#clear').onclick=()=>{
+  if(S.records.length&&!confirm('Удалить все записи и решения?'))return;
+  S.records=[];S.dupRemoved=0;S.cur=0;$('#paste').value='';$('#import_log').innerHTML='';
+  render();save();
+};
+$('#example').onclick=()=>{
+  $('#inc').value='CRISPR, Cas9, gene editing\nsickle cell disease, SCD, sickle cell anemia';
+  $('#exc').value='review, meta-analysis\nmouse, murine';
+  S.concepts=parseConcepts($('#inc').value);S.excludes=parseConcepts($('#exc').value);
+  const ex=[
+    {title:'CRISPR-Cas9 gene editing for sickle cell disease: a phase 1/2 trial',abstract:'Background: Sickle cell disease (SCD) is caused by a mutation in the beta-globin gene. We evaluated CRISPR-Cas9 edited autologous CD34+ cells in patients with severe SCD. Methods: three patients received gene-edited cells; fetal hemoglobin increased and vaso-occlusive crises resolved. Conclusions: gene editing was safe and effective in this small trial.',authors:['Frangoul H','Altshuler D','Cappellini MD'],year:2021,doi:'10.1056/NEJMoa2031054',journal:'N Engl J Med'},
+    {title:'Base editing of the HBG promoter induces fetal hemoglobin in sickle cell disease',abstract:'Base editing of the HBG1/HBG2 promoter in autologous hematopoietic stem cells raised fetal hemoglobin in two patients with sickle cell disease and transfusion-dependent beta-thalassemia.',authors:['Esrick EB','Lehmann LE','Biffi A'],year:2021,doi:'10.1038/s41591-020-1117-0',journal:'Nat Med'},
+    {title:'CRISPR-Cas9 gene editing for sickle cell disease and beta-thalassemia',abstract:'This review summarizes clinical trials of CRISPR-Cas9 gene editing for sickle cell disease and beta-thalassemia, including exagamglogene autotemcel.',authors:['Locatelli F','Lang P','Wall D'],year:2022,doi:'10.1056/NEJMra2109786',journal:'N Engl J Med'},
+    {title:'Gene therapy in a murine model of sickle cell disease using CRISPR/Cas9',abstract:'We corrected the sickle mutation in a mouse model of sickle cell disease. Murine hematopoietic stem cells were edited with CRISPR/Cas9 and engrafted; human hemoglobin expression was sustained.',authors:['Wu Y','Zeng J','Roscoe BP'],year:2019,doi:'10.1016/j.stem.2019.01.003',journal:'Cell Stem Cell'},
+    {title:'Hydroxyurea versus CRISPR gene editing for sickle cell disease: a systematic review and meta-analysis',abstract:'This meta-analysis compares hydroxyurea and emerging CRISPR gene editing approaches for sickle cell disease across 14 studies.',authors:['Smith J','Doe A'],year:2023,doi:'10.1001/jama.2023.0001',journal:'JAMA'},
+    {title:'Exagamglogene autotemcel for severe sickle cell disease',abstract:'In this phase 3 trial, patients with severe sickle cell disease received exagamglogene autotemcel (CRISPR-Cas9 edited CD34+ cells). 29 of 30 patients were free of vaso-occlusive crises for at least 12 consecutive months.',authors:['Frangoul H','Locatelli F','Sharma A'],year:2024,doi:'10.1056/NEJMoa2309676',journal:'N Engl J Med'},
+    {title:'CRISPR-Cas9 gene editing for sickle cell disease: a phase 1/2 trial',abstract:'Duplicate record of the NEJM 2021 trial.',authors:['Frangoul H'],year:2021,doi:'10.1056/NEJMoa2031054',journal:'N Engl J Med'},
+    {title:'Deep learning for protein structure prediction',abstract:'We present a neural network for protein structure prediction from sequence. No gene editing or sickle cell disease content.',authors:['Jumper J','Evans R'],year:2021,doi:'10.1038/s41586-021-03819-2',journal:'Nature'},
+    {title:'Voxelotor in adolescents and adults with sickle cell disease',abstract:'Voxelotor, a hemoglobin S polymerization inhibitor, increased hemoglobin levels in patients with sickle cell disease in this randomized trial.',authors:['Vichinsky E','Hoppe CC','Ataga KI'],year:2019,doi:'10.1056/NEJMoa1903212',journal:'N Engl J Med'},
+    {title:'Lentiviral gene therapy for sickle cell disease',abstract:'Lentiviral vector addition of an anti-sickling beta-globin gene in patients with sickle cell disease: long-term follow-up of a phase 1/2 study.',authors:['Kanamuru S','Bhatia M','Gallagher J'],year:2022,doi:'10.1016/j.ymthe.2022.01.001',journal:'Mol Ther'},
+    {title:'CRISPR base editing of BCL11A enhancer for sickle cell disease',abstract:'Electroporation of CRISPR-Cas9 ribonucleoproteins targeting the BCL11A erythroid enhancer in CD34+ cells from patients with sickle cell disease induced fetal hemoglobin; edited cells engrafted in immunodeficient mice.',authors:['Zeng J','Wu Y','Ren C'],year:2020,doi:'10.1038/s41591-020-0762-2',journal:'Nat Med'},
+    {title:'Epidemiology of sickle cell disease in sub-Saharan Africa',abstract:'We mapped the prevalence of sickle cell disease across sub-Saharan Africa. No gene editing intervention was studied.',authors:['Piel FB','Hay SI','Gupta S'],year:2013,doi:'10.1016/S0140-6736(13)61410-7',journal:'Lancet'}
+  ].map(r=>({...r,decision:'undecided',reason:''}));
+  const dd=dedup(ex);
+  S.records=dd.kept;S.dupRemoved=dd.removed;
+  $('#import_log').innerHTML=`<div class="note">Пример: ${ex.length} записей, дубликатов убрано: ${dd.removed}.</div>`;
+  rank();
+};
+document.addEventListener('keydown',ev=>{
+  const tag=(ev.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select'||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  const vis=visible();
+  if(!vis.length)return;
+  const k=ev.key.toLowerCase();
+  if(k==='j'||k==='arrowdown'){S.cur=Math.min(S.cur+1,vis.length-1);render();ev.preventDefault();}
+  else if(k==='k'||k==='arrowup'){S.cur=Math.max(S.cur-1,0);render();ev.preventDefault();}
+  else if(k===' '){const r=vis[S.cur];if(r){r._open=!r._open;render();}ev.preventDefault();}
+  else if(k==='i'||k==='m'||k==='e'||k==='u'){
+    const r=vis[S.cur];if(!r)return;
+    setDecision(r,{i:'include',m:'maybe',e:'exclude',u:'undecided'}[k]);
+    if(k!=='u'&&S.cur<vis.length-1){S.cur++;render();}
+    ev.preventDefault();
+  }
+});
+load();
+render();
+</script>
+</body>
+</html>

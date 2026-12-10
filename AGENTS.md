@@ -26,9 +26,13 @@
 - `litagent/modules/` — модульная система в стиле researchgold.org: реестр `api.py` сканирует папки,
   модуль = папка `<id>/` с `manifest.json` (id/title/description/category/features/icon/version) + `index.html`
   (самодостаточный HTML+CSS+JS, всё в браузере). Категории: prisma|search|quality|meta|protocol|other.
-  Встроенные (8): prisma_flow (v2: базы, причины исключений), picos_builder, search_builder,
-  prisma_scr_checklist, reference_dedup, effect_convert (Hozo/Luo/Wan), forest_plot (FE/DL/REML,
-  подгруппы, SVG), nos_scale. Математика JS проверялась quickjs-смоуками из /tmp (dev-only, не в репо).
+  Всего 76 модулей: скрининг title/abstract (screening_tool: RIS/.nbib/CSV, дедуп, ранжирование, i/m/e),
+  PRISMA-диаграмма и дедуп ссылок, 9 инструментов качества (NOS, RoB 2, ROBINS-I/E, QUADAS-2, AMSTAR 2,
+  GRADE, JBI, QUIPS), 50 статистических/мета-аналитических калькуляторов и SVG-графиков, протоколы
+  (PICOS, PROSPERO, extraction template, synthesis matrix, PRISMA-ScR), поиск (конструктор, транслятор баз),
+  прочее (генератор цитат ГОСТ/APA/Vancouver/BibTeX, биоинформатика). Инструменты researchgold.org
+  интегрированы как функциональные аналоги по дампам Wayback Machine (сайт из среды недоступен).
+  Математика новых модулей проверяется quickjs-смоуками (dev-only: /tmp/opencode/smoke + smoke_run.py, не в репо).
 - `litagent/store.py` — библиотека: index.json, pdf/<источник>/, xml/, supp/, runs/.
 - UI-навигация: Поиск, Библиотека, Запуски (в детали — таблица кандидатов с чекбоксами), Модули, Пресеты, Сайты, Конфиг.
 

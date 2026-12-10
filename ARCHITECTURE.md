@@ -307,15 +307,47 @@ PMC OA Web Service (`oa.fcgi` → прямой PDF или пакет на `ftp.n
 
 ## 7. Модули — браузерные инструменты
 
-Каталог в стиле researchgold.org для систематических обзоров. Реестр (`modules/api.py`) сканирует папки
+Каталог в стиле researchgold.org для систематических обзоров: **76 модулей**. Реестр (`modules/api.py`) сканирует папки
 `litagent/modules/<id>/`: модуль = `manifest.json` (id/title/description/category/features/icon/version)
 + `index.html` (самодостаточные HTML+CSS+JS). Всё считается **в браузере**, данные никуда не отправляются.
 Категории: `prisma | search | quality | meta | protocol | other`.
 
-Встроенные (8): **prisma_flow** (PRISMA 2020: базы, причины исключений, экспорт SVG/PNG), **picos_builder**,
-**search_builder** (булев конструктор запросов), **prisma_scr_checklist**, **reference_dedup** (RIS/BibTeX/список),
-**effect_convert** (медиана/диапазон → среднее±SD: Hozo/Luo/Wan), **forest_plot** (FE/DL/REML, I², подгруппы, SVG),
-**nos_scale** (Newcastle–Ottawa). Свой модуль добавляется папкой без правки кода.
+Состав каталога:
+
+- **PRISMA и отбор (4)**: prisma_flow (PRISMA 2020: базы, причины исключений, экспорт SVG/PNG),
+  screening_tool (скрининг title/abstract: импорт RIS/.nbib/MEDLINE/CSV/TSV, автодедупликация по DOI/названию,
+  понятия включения и сигналы исключения, ранжирование по релевантности, подсветка терминов, клавиши i/m/e/u,
+  причины исключения, счётчики PRISMA, экспорт решений CSV и проекта JSON), reference_dedup (RIS/BibTeX/список),
+  inclusion_exclusion (критерии по PICOS+).
+- **Поиск и запросы (2)**: search_builder (булев конструктор), search_translator (PubMed → Embase/Cochrane/WoS/Scopus:
+  полевые теги, MeSH, фразы, скобки; предупреждения о неподдерживаемых элементах).
+- **Качество и риск смещений (9)**: nos_scale, rob2 (5 доменов, авто-суждения по сигнальным вопросам),
+  robins_i и robins_e (7 доменов, итог = худший), quadas_2 (риск + применимость), amstar_2 (16 пунктов,
+  7 критических, итог High/Moderate/Low/Critically low), grade_evidence (понижение/повышение уверенности, SoF),
+  jbi_appraisal (6 типов дизайна с официальными чеклистами), quips (6 доменов).
+- **Мета-анализ и статистика (50)**: forest_plot (FE/DL/REML, подгруппы), effect_convert (Hozo/Luo/Wan),
+  effect_size (d/g/Glass), effect_size_converter (d↔r↔OR↔logOR↔f²), proportion_meta (логит-пулинг долей),
+  sensitivity_analysis (leave-one-out), funnel_plot (+ тест Эггера), sroc_curve (Moses–Littenberg),
+  p_curve, fdr (BH/BY), bayes_factor (граница SBB), distribution_of_effects (гистограмма + prediction interval);
+  тесты: ttest (Стьюдент/Уэлч), mann_whitney, chi_square, fishers_exact, mcnemar, anova, kruskal_wallis,
+  statistical_test_selector (визард); pearson_correlation (+Спирмен), linear_regression, correlation_matrix,
+  cronbach_alpha, cohens_kappa (взвешенная), icc (1,1/2,1/3,1), variance, descriptive_stats, z_score;
+  эпидемиология: odds_ratio, relative_risk, nnt, diagnostic_accuracy, fagan_nomogram (SVG-номограмма),
+  mantel_haenszel (OR/RR MH, ДИ RBG), binomial_probability, log2_fold_change;
+  confidence_interval (t/Wilson/Clopper–Pearson), p_value (z/t/χ²/F), p_value_to_ci (Altman–Bland),
+  se_sd_converter, sample_size, power_analysis; графики: volcano_plot, heatmap, venn_diagram, bubble_plot,
+  dotplot, labbe_plot, kaplan_meier (log-rank).
+- **Протоколы и отчётность (5)**: picos_builder, prospero_formatter (поля регистрации + чеклист заполненности),
+  extraction_template (поля/типы, CSV-шаблон, JSON), synthesis_matrix (редактируемая сетка, CSV/TSV),
+  prisma_scr_checklist.
+- **Прочее (6)**: citation_generator (ГОСТ Р 7.0.5-2008 / APA 7 / Vancouver / BibTeX),
+  reverse_complement (IUPAC, DNA/RNA), gc_content (скользящее окно, SVG), dna_translation (6 рамок, 64 кодона),
+  primer_tm (Уоллес + SantaLucia 1998 с солевой поправкой), rna_seq_normalization (CPM/TPM/FPKM).
+
+Происхождение: инструменты researchgold.org интегрированы как **функциональные аналоги на русском** по дампам
+Wayback Machine (сайт напрямую из среды разработки недоступен; сетевые фильтры не обошли и VPN — WARP/Tor).
+Математика каждого модуля проверена quickjs-смоуками на опорных значениях (dev-only, не в репо).
+Свой модуль добавляется папкой без правки кода.
 
 ## 8. Данные на диске
 

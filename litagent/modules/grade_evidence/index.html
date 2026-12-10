@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRADE: уверенность в доказательствах — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+button.danger{color:var(--bad)}
+main{max-width:1060px;margin:0 auto;padding:18px 20px}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 17px;margin-bottom:16px;font-size:13px}
+.band{display:inline-block;border-radius:14px;padding:2px 12px;font-size:12px;margin-right:7px;border:1px solid}
+.band.ok{color:#a9dfb4;border-color:var(--ok)}
+.band.mod{color:#ecc98a;border-color:var(--warn)}
+.band.ser{color:#f0a868;border-color:#c87f3a}
+.band.crit{color:#eba3a3;border-color:var(--bad)}
+.study{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.study-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.study-head input{flex:1;min-width:180px;background:transparent;border:none;border-bottom:1px dashed var(--line2);
+  color:var(--text);font:inherit;font-weight:600;font-size:14.5px;padding:3px 2px}
+.study-head input:focus{outline:none;border-color:var(--accent)}
+.total{font-family:var(--mono);font-size:14px;color:var(--accent2)}
+.dom{padding:10px 16px;border-bottom:1px solid var(--line)}
+.dom:last-child{border-bottom:none}
+.dom h4{margin:0 0 6px;font-size:13px;color:var(--accent2)}
+select{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:inherit;font-size:13px;padding:6px 10px}
+select:focus{outline:none;border-color:var(--accent)}
+.drow{display:flex;align-items:center;gap:10px;margin:7px 0;flex-wrap:wrap}
+.drow .dl{flex:1;min-width:220px;font-size:13px}
+.drow select{min-width:190px}
+.dhint{font-size:11.5px;color:var(--muted);margin:0 0 6px}
+.note-in{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);
+  font:inherit;font-size:12.5px;padding:7px 10px;margin-top:8px}
+.note-in:focus{outline:none;border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.hint{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.empty{color:var(--muted);padding:26px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>GRADE: уверенность в доказательствах</h1>
+  <span class="sub">уровень доказательности по исходам · таблица SoF</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="exp_csv">Скачать CSV</button>
+</header>
+<main>
+  <div class="intro">
+    Добавьте исходы (каждый исход — отдельная оценка уверенности в теле доказательств).
+    Выберите дизайн: РКИ стартует с «Высокой» (4), обсервационные исследования — с «Низкой» (2).
+    По 5 доменам понижения выберите «не снижать / −1 / −2», для обсервационных доступны 3 домена повышения.
+    <div style="margin-top:7px">
+      <span class="band ok">4 · Высокая</span><span class="band mod">3 · Умеренная</span><span class="band ser">2 · Низкая</span><span class="band crit">1 · Очень низкая</span>
+    </div>
+    <div class="formula">Итог = старт (4 — РКИ, 2 — обсервационные) + Σ понижений + Σ повышений, ограничение 1…4.
+Повышения применяются только к обсервационным исследованиям. 4 → Высокая, 3 → Умеренная, 2 → Низкая, 1 → Очень низкая.</div>
+    <p class="hint">Ссылка: Guyatt GH et al. GRADE: an emerging consensus on rating quality of evidence and strength of recommendations. BMJ 2008;336:924–926. Оценивайте уверенность по каждому исходу отдельно.</p>
+  </div>
+  <div class="toolbar"><button id="add" class="primary sm">+ Добавить исход</button></div>
+  <div id="studies"></div>
+  <div class="card" id="summary" style="display:none"><h3>Таблица SoF (summary of findings)</h3><div id="sumtable"></div>
+    <p class="hint">Экспорт CSV включает решения по всем доменам и примечания — приложите его к материалам обзора.</p></div>
+</main>
+<script>
+'use strict';
+/* ---- данные инструмента и чистые функции ---- */
+const DOWNS=[
+ {id:'rob',t:'Риск смещений',hint:'−1: серьёзные ограничения дизайна/проведения (неослеплённые субъективные исходы, заметные потери); −2: очень серьёзные (множественные грубые нарушения).'},
+ {id:'inc',t:'Непоследовательность (неоднородность)',hint:'−1: значительная необъяснённая неоднородность эффектов (высокий I², разнонаправленные результаты); −2: очень серьёзная, противоречивые результаты без объяснения.'},
+ {id:'ind',t:'Косвенность доказательств',hint:'−1: частичное несоответствие PICO (популяция, вмешательство, компаратор, исход) или косвенное сравнение; −2: два и более серьёзных расхождения.'},
+ {id:'imp',t:'Неточность',hint:'−1: широкий ДИ вокруг порога клинической значимости или мало событий/участников; −2: очень широкие ДИ, крайне малая выборка.'},
+ {id:'pub',t:'Публикационное смещение',hint:'−1: подозрение на неопубликованные негативные результаты (только малые исследования, спонсорство); −2: сильное подозрение (например, асимметрия воронкообразного графика).'}
+];
+const UPS=[
+ {id:'eff',t:'Большой эффект',max:2,hint:'+1: RR > 2 или < 0.5 без правдоподобных конфаундеров; +2: RR > 5 или < 0.2.'},
+ {id:'dose',t:'Доза–эффект',max:1,hint:'+1: наличие градиента «доза–ответ».'},
+ {id:'conf',t:'Правдоподобный конфаундинг',max:1,hint:'+1: все правдоподобные конфаундеры сместили бы эффект к нулю (наблюдаемый эффект недооценён).'}
+];
+const LEVELS=['Очень низкая','Низкая','Умеренная','Высокая'];
+const LCLS=['crit','ser','mod','ok'];
+function gradeScore(o){
+  // o: {design:'rct'|'obs', down:{rob:0|-1|-2,...}, up:{eff:0|1|2,dose:0|1,conf:0|1}}
+  const start=o.design==='rct'?4:2;
+  let down=0,up=0;
+  DOWNS.forEach(d=>{down+=Number(o.down&&o.down[d.id])||0;});
+  if(o.design!=='rct')UPS.forEach(u=>{up+=Number(o.up&&o.up[u.id])||0;});
+  const raw=start+down+up;
+  const score=Math.max(1,Math.min(4,raw));
+  return{start,down,up,raw,score,level:LEVELS[score-1],cls:LCLS[score-1],clamped:raw!==score};
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_grade_evidence';
+let studies=[],seq=0,timer=null;
+const later=fn=>{clearTimeout(timer);timer=setTimeout(fn,300);};
+function newStudy(name){
+  const down={},up={};
+  DOWNS.forEach(d=>down[d.id]=0);UPS.forEach(u=>up[u.id]=0);
+  return{uid:++seq,name:name||'',design:'rct',down,up,note:''};
+}
+function downOpts(v){
+  return[[0,'Не снижать (0)'],[-1,'Снизить на 1 (−1)'],[-2,'Снизить на 2 (−2)']]
+    .map(o=>`<option value="${o[0]}"${v===o[0]?' selected':''}>${o[1]}</option>`).join('');
+}
+function upOpts(u,v){
+  let s=`<option value="0"${v===0?' selected':''}>Не повышать (0)</option>`;
+  for(let i=1;i<=u.max;i++)s+=`<option value="${i}"${v===i?' selected':''}>+${i}</option>`;
+  return s;
+}
+function render(){
+  save();
+  const box=$('#studies');
+  if(!studies.length){
+    box.innerHTML='<div class="empty">Исходов пока нет. Нажмите «Добавить исход» или «Пример».</div>';
+    $('#summary').style.display='none';return;
+  }
+  box.innerHTML=studies.map(st=>{
+    const sc=gradeScore(st);
+    return`<div class="study" data-uid="${st.uid}">
+      <div class="study-head">
+        <input type="text" value="${esc(st.name)}" placeholder="Название исхода (например: общая смертность)" data-name="${st.uid}">
+        <select data-design="${st.uid}">
+          <option value="rct"${st.design==='rct'?' selected':''}>РКИ (старт 4)</option>
+          <option value="obs"${st.design==='obs'?' selected':''}>Обсервационное (старт 2)</option>
+        </select>
+        <span class="total">${sc.score} / 4</span>
+        <span class="band ${sc.cls}">${esc(sc.level)}</span>
+        <button class="sm danger" data-del="${st.uid}">Удалить</button>
+      </div>
+      <div class="dom"><h4>Понижение уверенности (5 доменов)</h4>
+        ${DOWNS.map(d=>`<div class="drow"><span class="dl">${esc(d.t)}</span>
+          <select data-uid="${st.uid}" data-down="${d.id}">${downOpts(st.down[d.id])}</select></div>
+          <p class="dhint">${esc(d.hint)}</p>`).join('')}
+      </div>
+      ${st.design==='obs'?`<div class="dom"><h4>Повышение уверенности (только обсервационные)</h4>
+        ${UPS.map(u=>`<div class="drow"><span class="dl">${esc(u.t)}</span>
+          <select data-uid="${st.uid}" data-up="${u.id}">${upOpts(u,st.up[u.id])}</select></div>
+          <p class="dhint">${esc(u.hint)}</p>`).join('')}
+      </div>`:''}
+      ${sc.clamped?'<div class="dom"><div class="note warn">Сумма изменений вышла за пределы шкалы ('+sc.raw+') — итог ограничен диапазоном 1–4.</div></div>':''}
+      <div class="dom"><input class="note-in" data-note="${st.uid}" placeholder="Обоснование решений по доменам (необязательно): ссылки на результаты, ДИ, I²…" value="${esc(st.note)}"></div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-name]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.name);st.name=el.value;later(()=>{save();renderSummary();});
+  }));
+  box.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.note);st.note=el.value;later(save);
+  }));
+  box.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click',()=>{
+    const i=studies.findIndex(s=>s.uid===+el.dataset.del);
+    if(i>=0)studies.splice(i,1);render();
+  }));
+  box.querySelectorAll('[data-design]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.design);st.design=el.value;render();
+  }));
+  box.querySelectorAll('select[data-down]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.uid);st.down[el.dataset.down]=+el.value;render();
+  }));
+  box.querySelectorAll('select[data-up]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.uid);st.up[el.dataset.up]=+el.value;render();
+  }));
+  renderSummary();
+}
+function renderSummary(){
+  if(!studies.length){$('#summary').style.display='none';return;}
+  $('#summary').style.display='';
+  $('#sumtable').innerHTML=`<table><tr><th>Исход</th><th>Дизайн</th><th>Старт</th><th>Понижение</th><th>Повышение</th><th>Балл</th><th>Уверенность</th></tr>
+    ${studies.map(st=>{
+      const sc=gradeScore(st);
+      return`<tr><td>${esc(st.name||'(без названия)')}</td><td>${st.design==='rct'?'РКИ':'Обсервационное'}</td>
+        <td class="num">${sc.start}</td><td class="num">${sc.down||'0'}</td><td class="num">${sc.up?'+'+sc.up:'0'}</td>
+        <td class="num">${sc.score}${sc.clamped?' ⚠':''}</td><td><span class="band ${sc.cls}">${esc(sc.level)}</span></td></tr>`;
+    }).join('')}</table>
+    <p class="hint">⚠ — сумма изменений ограничена диапазоном 1–4.</p>`;
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify({studies,seq}));}catch(e){}}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+$('#exp_csv').onclick=()=>{
+  if(!studies.length)return alert('Добавьте хотя бы один исход.');
+  const head=['outcome','design','start',...DOWNS.map(d=>'down_'+d.id),...UPS.map(u=>'up_'+u.id),'sum_changes','score','level','note'];
+  const rows=studies.map(st=>{
+    const sc=gradeScore(st);
+    return[st.name,st.design==='rct'?'РКИ':'Обсервационное',sc.start,
+      ...DOWNS.map(d=>st.down[d.id]),...UPS.map(u=>st.design==='obs'?st.up[u.id]:0),
+      sc.raw,sc.score,sc.level,st.note];
+  });
+  const csv=[head,...rows.map(r=>r.map(csvEscape))].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download='grade-evidence.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+$('#add').onclick=()=>{studies.push(newStudy(''));render();};
+$('#example').onclick=()=>{
+  const st1=newStudy('Общая смертность');
+  st1.design='rct';
+  st1.note='5 РКИ, ослепление оценщиков, I² = 12%, ДИ узкие; оснований для понижения нет.';
+  const st2=newStudy('Частота госпитализаций');
+  st2.design='obs';st2.down.rob=-1;st2.up.eff=1;
+  st2.note='Когортные исследования: риск смещений −1 (ретроспективный набор); большой эффект +1 (RR ≈ 0.4).';
+  studies=[st1,st2];render();
+};
+$('#clear').onclick=()=>{
+  if(studies.length&&!confirm('Удалить все исходы?'))return;
+  studies=[];render();
+};
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){studies=s.studies||[];seq=s.seq||0;}
+}catch(e){}
+render();
+</script>
+</body>
+</html>

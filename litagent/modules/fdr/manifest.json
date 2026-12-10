@@ -1,0 +1,7 @@
+{
+  "id": "fdr",
+  "title": "FDR: Benjamini–Hochberg",
+  "description": "Поправка на множественные сравнения: q-значения Benjamini–Hochberg (и опция Benjamini–Yekutieli), число значимых при заданном α, таблица и график p против ранга с линией BH.",
+  "category": "meta", "icon": "table", "version": "1.0",
+  "features": ["Список p-значений", "q BH и BY", "Значимые при α", "График p vs ранг", "Экспорт CSV", "Всё локально в браузере"]
+}

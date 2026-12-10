@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Описательная статистика — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Описательная статистика</h1>
+  <span class="sub">сырые данные · квартили · выбросы</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="export">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <label class="f">Данные: числа через пробел, запятую или с новой строки</label>
+    <textarea id="data" placeholder="2 4 4 4 5 5 7 9"></textarea>
+    <label class="f" style="display:flex;align-items:center;gap:8px;margin-top:12px">
+      <input type="checkbox" id="freq" style="width:auto"> Таблица частот значений
+    </label>
+    <p class="hint">Десятичная запятая распознаётся (2,5 = 2.5). Квартили — линейная интерполяция (тип 7, как в R/NumPy по умолчанию). SD и дисперсия — выборочные (n−1).</p>
+    <p class="hint">Ничего не отправляется на сервер.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Вставьте данные слева — описательная статистика появится здесь.</div></div>
+</main>
+<script>
+'use strict';
+/* ---- канонические статистические функции ---- */
+function lgamma(x){const g=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);
+  x-=1;let a=0.99999999999980993;const t=x+7.5;
+  for(let i=0;i<8;i++)a+=g[i]/(x+i+1);
+  return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);}
+function betacf(a,b,x){const MAXIT=200,EPS=3e-14,FPMIN=1e-300;
+  let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;
+  if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){const m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;
+    const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break;}
+  return h;}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;
+  const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
+function pT2(t,df){return ibeta(df/2,0.5,df/(df+t*t));}      // двустороннее p для t
+
+/* ---- разбор данных и описательные статистики ---- */
+function parseNumbers(text){
+  const out=[];
+  String(text).replace(/[−–—]/g,'-').split(/[\s;]+/).forEach(tok=>{
+    if(!tok)return;
+    if(/^-?\d+(,\d+){2,}$/.test(tok)){tok.split(',').forEach(p=>{const v=Number(p);if(isFinite(v))out.push(v);});return;}
+    const v=Number(tok.replace(',','.'));
+    if(isFinite(v))out.push(v);
+  });
+  return out;
+}
+function tCrit(df,alpha){
+  let lo=0,hi=1;
+  while(pT2(hi,df)>alpha&&hi<1e6)hi*=2;
+  for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(pT2(mid,df)>alpha)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+function quantile7(sorted,p){
+  const n=sorted.length;
+  if(n===1)return sorted[0];
+  const h=(n-1)*p,lo=Math.floor(h),hi=Math.min(lo+1,n-1);
+  return sorted[lo]+(h-lo)*(sorted[hi]-sorted[lo]);
+}
+function describe(xs){
+  const n=xs.length;
+  if(n<2)return{err:'Нужно минимум два числа.'};
+  const sorted=xs.slice().sort((a,b)=>a-b);
+  const sum=xs.reduce((a,b)=>a+b,0),mean=sum/n;
+  let m2=0,m3=0,m4=0;
+  for(const x of xs){const d=x-mean;m2+=d*d;m3+=d*d*d;m4+=d*d*d*d;}
+  const varS=m2/(n-1),sd=Math.sqrt(varS),se=sd/Math.sqrt(n);
+  const median=quantile7(sorted,0.5),q1=quantile7(sorted,0.25),q3=quantile7(sorted,0.75),iqr=q3-q1;
+  const warns=[];
+  let tc=null,ciLo=null,ciHi=null,skew=null,kurt=null;
+  if(sd>0){
+    tc=tCrit(n-1,0.05);ciLo=mean-tc*se;ciHi=mean+tc*se;
+    if(n>=3){const g1=(m3/n)/Math.pow(m2/n,1.5);skew=g1*Math.sqrt(n*(n-1))/(n-2);}
+    else warns.push('Асимметрия требует n ≥ 3.');
+    if(n>=4){const g2=(m4/n)/Math.pow(m2/n,2)-3;kurt=((n+1)*g2+6)*(n-1)/((n-2)*(n-3));}
+    else warns.push('Эксцесс требует n ≥ 4.');
+  }else{
+    warns.push('Все значения одинаковы (SD = 0): ДИ, асимметрия и эксцесс не определены.');
+  }
+  const loF=q1-1.5*iqr,hiF=q3+1.5*iqr;
+  const outliers=sorted.filter(x=>x<loF||x>hiF);
+  if(n<30)warns.push('Малая выборка (n < 30): ДИ среднего опирается на предположение о приблизительной нормальности данных.');
+  return{n,sum,mean,median,min:sorted[0],max:sorted[n-1],q1,q3,iqr,sd,var:varS,se,tc,ciLo,ciHi,skew,kurt,outliers,loF,hiF,warns};
+}
+function freqTable(xs){
+  const map=new Map();
+  xs.forEach(x=>map.set(x,(map.get(x)||0)+1));
+  return Array.from(map.entries()).sort((a,b)=>a[0]-b[0]).map(e=>({value:e[0],count:e[1],pct:100*e[1]/xs.length}));
+}
+
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_descriptive_stats';
+function fmt(x){return x==null||!isFinite(x)?'—':x.toFixed(4);}
+function readInput(){
+  if(!$('#data').value.trim())return null;
+  return describe(parseNumbers($('#data').value));
+}
+function resultRows(r){
+  return[['n',String(r.n)],['Сумма',fmt(r.sum)],['Среднее',fmt(r.mean)],['Медиана',fmt(r.median)],
+    ['Минимум',fmt(r.min)],['Максимум',fmt(r.max)],['Q1 (25%)',fmt(r.q1)],['Q3 (75%)',fmt(r.q3)],
+    ['IQR',fmt(r.iqr)],['SD (выборочный)',fmt(r.sd)],['Дисперсия (выборочная)',fmt(r.var)],
+    ['SE среднего',fmt(r.se)],['95% ДИ среднего',r.ciLo==null?'—':'['+fmt(r.ciLo)+'; '+fmt(r.ciHi)+']'],
+    ['Асимметрия (adjusted)',fmt(r.skew)],['Эксцесс (избыточный, с поправкой)',fmt(r.kurt)]];
+}
+function render(){
+  const box=$('#out'),r=readInput();
+  if(!r){box.innerHTML='<div class="empty">Вставьте данные слева — описательная статистика появится здесь.</div>';save();return;}
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';save();return;}
+  const trs=resultRows(r).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="num">'+esc(v)+'</td></tr>').join('');
+  const outNote=r.outliers.length
+    ?'<div class="note warn">Выбросы (за пределами [Q1 − 1.5·IQR; Q3 + 1.5·IQR] = ['+fmt(r.loF)+'; '+fmt(r.hiF)+']): '+esc(r.outliers.map(fmt).join(', '))+'.</div>'
+    :'<div class="note">Выбросов по правилу 1.5·IQR нет (границы: ['+fmt(r.loF)+'; '+fmt(r.hiF)+']).</div>';
+  let freqHtml='';
+  if($('#freq').checked){
+    const ft=freqTable(parseNumbers($('#data').value));
+    const ftrs=ft.map(row=>'<tr><td class="num">'+esc(fmt(row.value))+'</td><td class="num">'+row.count+'</td><td class="num">'+fmt(row.pct)+'%</td></tr>').join('');
+    freqHtml=`<div class="card"><h3>Таблица частот</h3>
+      <table><tr><th>Значение</th><th>Частота</th><th>Доля</th></tr>${ftrs}</table></div>`;
+  }
+  box.innerHTML=`<div class="card"><h3>Описательная статистика · n = ${r.n}</h3>
+    <div class="big">
+      <div class="res"><b>${fmt(r.mean)}</b><span>среднее</span></div>
+      <div class="res"><b>${fmt(r.sd)}</b><span>SD (n−1)</span></div>
+      <div class="res"><b>${fmt(r.median)}</b><span>медиана</span></div>
+    </div>
+    <table style="margin-top:12px"><tr><th>Статистика</th><th>Значение</th></tr>${trs}</table>
+    ${outNote}
+    <div class="formula">Q(p): h = (n−1)p,  Q = x[⌊h⌋] + (h−⌊h⌋)·(x[⌊h⌋+1] − x[⌊h⌋])  (тип 7)
+SD = √[Σ(x−mean)²/(n−1)],  SE = SD/√n,  ДИ95 = mean ± t_crit(n−1)·SE
+Асимметрия G1 = g1·√(n(n−1))/(n−2),  g1 = m3/m2^1.5
+Эксцесс G2 = [(n+1)·g2 + 6]·(n−1)/((n−2)(n−3)),  g2 = m4/m2² − 3
+Выбросы: x &lt; Q1 − 1.5·IQR или x &gt; Q3 + 1.5·IQR</div>
+    ${r.warns.map(w=>'<div class="note warn">'+esc(w)+'</div>').join('')}
+  </div>${freqHtml}`;
+  save();
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({data:$('#data').value,freq:$('#freq').checked}));}catch(e){}
+}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#export').onclick=()=>{
+  const r=readInput();
+  if(!r||r.err)return alert('Вставьте корректные данные (минимум два числа).');
+  const rows=[['statistic','value'],...resultRows(r),['outliers',r.outliers.map(fmt).join(' | ')]];
+  if($('#freq').checked){
+    rows.push(['',''],['frequency_value','count']);
+    freqTable(parseNumbers($('#data').value)).forEach(row=>rows.push([fmt(row.value),String(row.count)]));
+  }
+  download('descriptive-stats.csv',rows.map(row=>row.map(csvEscape).join(',')).join('\n'));
+};
+$('#example').onclick=()=>{
+  $('#data').value='2 4 4 4 5 5 7 9';
+  $('#freq').checked=true;
+  render();
+};
+$('#clear').onclick=()=>{
+  $('#data').value='';$('#freq').checked=false;
+  render();
+};
+let timer=null;
+document.querySelectorAll('.left input,.left textarea').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    if(s.data!=null)$('#data').value=s.data;
+    $('#freq').checked=!!s.freq;
+    render();
+  }
+}catch(e){}
+</script>
+</body>
+</html>

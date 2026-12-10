@@ -1,0 +1,7 @@
+{
+  "id": "log2_fold_change",
+  "title": "Log2 Fold Change",
+  "description": "Логарифмическое изменение экспрессии log2FC между двумя группами: по средним (с псевдосчётом), направление up/down, SE и 95% ДИ дельта-методом при наличии SD и n.",
+  "category": "meta", "icon": "calc", "version": "1.0",
+  "features": ["log2FC и FC", "Псевдосчёт", "up/down/regulation", "SE и ДИ (дельта-метод)", "Всё локально в браузере"]
+}

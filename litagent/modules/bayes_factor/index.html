@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Байес-фактор из p-значения — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+
+.svgbox svg{width:100%;height:auto;display:block}
+.svgbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Байес-фактор из p-значения</h1>
+  <span class="sub">граница Sellke–Bayarri–Berger</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+
+</header>
+<main>
+  <div class="left">
+<label class="f">P-значение (двустороннее)</label>
+<input type="text" id="p" placeholder="0.05">
+<p class="hint">Граница SBB: BF01 ≥ −e·p·ln(p) при p &lt; 1/e ≈ 0.368. Это МИНИМАЛЬНЫЙ байес-фактор против H0 среди широкого класса априорных распределений — реальный BF обычно больше (данные ещё сильнее против H0, чем показывает эта граница... наоборот: граница показывает, насколько МАЛО может быть свидетельство против H0).</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Введите p-значение (0 < p < 1).</div></div>
+</main>
+<script>
+'use strict';
+const LS='litagent_module_bayes_factor';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:type||'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+function fmt(x,d){return x==null||!isFinite(x)?'—':Number(x).toFixed(d==null?3:d);}
+function parseNum(s){s=String(s??'').trim().replace(/\s/g,'');s=s.replace(/,(?=\d{3}(\D|$))/g,'');return parseFloat(s.replace(',','.'));}
+
+function sbb(p){
+  if(!(p>0&&p<1))return{err:'p должно быть в интервале (0, 1).'};
+  if(p>=1/Math.E)return{p,bf01:null,bf10:null,note:'p ≥ 1/e: граница неинформативна (BF01 ≥ 1) — данные не дают свидетельства против H0.'};
+  const bf01=-Math.E*p*Math.log(p);
+  return{p,bf01,bf10:1/bf01};
+}
+function jeffreys(bf10){
+  if(bf10==null)return'—';
+  if(bf10>=100)return'экстремальное свидетельство за H1';
+  if(bf10>=30)return'очень сильное за H1';
+  if(bf10>=10)return'сильное за H1';
+  if(bf10>=3)return'умеренное за H1';
+  if(bf10>1)return'анекдотическое за H1';
+  if(bf10===1)return'нет свидетельства';
+  if(bf10>1/3)return'анекдотическое за H0';
+  if(bf10>1/10)return'умеренное за H0';
+  if(bf10>1/30)return'сильное за H0';
+  if(bf10>1/100)return'очень сильное за H0';
+  return'экстремальное за H0';
+}
+/* ==== UI ==== */
+function curveSVG(p0){
+  const W=620,H=300,L=55,R=15,T=15,B=40;
+  const X=p=>L+p*(W-L-R),Y=b=>T+(1-Math.min(1,b))*(H-T-B);
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" font-family="Segoe UI,sans-serif"><rect width="'+W+'" height="'+H+'" fill="#191e26"/>';
+  [0,0.25,0.5,0.75,1].forEach(b=>{s+='<line x1="'+L+'" y1="'+Y(b)+'" x2="'+(W-R)+'" y2="'+Y(b)+'" stroke="#2b3341"/><text x="'+(L-8)+'" y="'+(Y(b)+4)+'" fill="#8b96a8" font-size="10" text-anchor="end">'+b+'</text>';});
+  let path='';
+  for(let p=0.0005;p<1/Math.E;p+=0.002){const b=-Math.E*p*Math.log(p);path+=(path?'L':'M')+X(p).toFixed(1)+' '+Y(b).toFixed(1)+' ';}
+  s+='<path d="'+path+'" fill="none" stroke="#e0a437" stroke-width="2"/>';
+  s+='<line x1="'+L+'" y1="'+Y(1)+'" x2="'+(W-R)+'" y2="'+Y(1)+'" stroke="#59c26e" stroke-dasharray="4 3"/>';
+  if(p0>0&&p0<1/Math.E){const b=-Math.E*p0*Math.log(p0);s+='<circle cx="'+X(p0).toFixed(1)+'" cy="'+Y(b).toFixed(1)+'" r="5" fill="#f0bc5e"/>';}
+  s+='<text x="'+(W/2)+'" y="'+(H-8)+'" fill="#8b96a8" font-size="11" text-anchor="middle">p-значение</text>';
+  s+='<text x="'+(L+10)+'" y="'+(T+14)+'" fill="#8b96a8" font-size="11">BF01 (нижняя граница)</text></svg>';
+  return s;
+}
+function render(){
+  const p=parseNum($('#p').value),box=$('#out');
+  if(!isFinite(p)){box.innerHTML='<div class="empty">Введите p-значение (0 < p < 1).</div>';return;}
+  const r=sbb(p);
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';return;}
+  box.innerHTML=`<div class="card"><h3>p = ${fmt(p,5)}</h3>
+    <div class="big">
+      <div class="res"><b>${r.bf01==null?'≥ 1':fmt(r.bf01,4)}</b><span>BF01 (за H0, нижняя граница)</span></div>
+      <div class="res"><b>${r.bf10==null?'≤ 1':fmt(r.bf10,3)}</b><span>BF10 (за H1, верхняя граница)</span></div>
+    </div>
+    <div class="note">${esc(jeffreys(r.bf10))}</div>
+    ${r.note?'<div class="note warn">'+esc(r.note)+'</div>':''}
+    <div class="formula">BF01 ≥ −e·p·ln(p)  (Sellke, Bayarri, Berger, 2001)</div>
+    <div class="note warn">Это граница: даже «значимое» p=0.05 даёт BF10 ≤ 2.46 — лишь анекдотическое свидетельство против H0. p-значение преувеличивает силу доказательств.</div></div>
+    <div class="svgbox">${curveSVG(p)}</div>`;
+}
+function example(){$('#p').value='0.05';render();saveGeneric();}
+
+/* ---- общая проводка UI ---- */
+function saveGeneric(){try{const v={};document.querySelectorAll('.left [id]').forEach(el=>{if(el.type==='file')return;v[el.id]=el.value;});
+  localStorage.setItem(LS,JSON.stringify({fields:v,extra:typeof extraSave==='function'?extraSave():null}));}catch(e){}}
+function loadGeneric(){try{const s=JSON.parse(localStorage.getItem(LS));
+  if(s&&s.fields){Object.keys(s.fields).forEach(k=>{const el=document.getElementById(k);if(el&&el.type!=='file')el.value=s.fields[k];});
+  if(s.extra&&typeof extraLoad==='function')extraLoad(s.extra);}}catch(e){}}
+if(typeof example==='function')$('#example').onclick=example;
+$('#clear').onclick=typeof clearAll==='function'?clearAll:()=>{document.querySelectorAll('.left input:not([type=file]),.left textarea').forEach(el=>el.value='');render();saveGeneric();};
+let _t=null;
+document.querySelectorAll('.left input,.left textarea,.left select').forEach(el=>el.addEventListener('input',()=>{clearTimeout(_t);_t=setTimeout(()=>{render();saveGeneric();},300);}));
+loadGeneric();render();
+
+</script>
+</body>
+</html>

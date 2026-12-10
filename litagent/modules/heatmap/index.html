@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тепловая карта — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:430px;min-width:360px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 9px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input[type=checkbox]{width:auto}
+textarea{width:100%;height:230px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.chk{display:flex;align-items:center;gap:7px;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.stat{display:inline-block;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 13px;margin:0 8px 8px 0;font-size:13px}
+.stat b{font-family:var(--mono);color:var(--accent2)}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+.plotwrap{overflow-x:auto}
+#plot svg{max-width:100%;height:auto}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:950px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Тепловая карта</h1>
+  <span class="sub">матрица значений · дивергентная шкала</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="sm" id="exp_svg">Скачать SVG</button>
+  <button class="primary sm" id="exp_csv">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <p class="hint" style="margin:0 0 6px">Матрица чисел: строки — наблюдения, столбцы — признаки. Разделитель — «;» или табуляция (десятичная точка). Первая строка может содержать названия столбцов, первый столбец — названия строк.</p>
+    <textarea id="data" placeholder="; Контроль; Лечение&#10;Ген A; -0.2; 1.8&#10;Ген B; 0.3; -1.5"></textarea>
+    <label class="hint chk"><input type="checkbox" id="hdr" checked> первая строка — названия столбцов</label>
+    <label class="hint chk"><input type="checkbox" id="rowlab" checked> первый столбец — названия строк</label>
+    <label class="hint chk"><input type="checkbox" id="showvals" checked> показывать значения в ячейках</label>
+    <label class="hint chk"><input type="checkbox" id="auto" checked> шкала min/max автоматически</label>
+    <div class="row2">
+      <div><label class="f">min шкалы</label><input type="number" id="vmin" step="any" value="-1"></div>
+      <div><label class="f">max шкалы</label><input type="number" id="vmax" step="any" value="1"></div>
+    </div>
+    <p class="hint">Шкала: синий (#5b9bd5) → белый → красный (#e25b5b). Для симметричных эффектов удобно ставить min = −max. Всё считается локально.</p>
+  </div>
+  <div class="right">
+    <div class="toolbar">
+      <span class="stat">строк: <b id="st_r">0</b></span>
+      <span class="stat">столбцов: <b id="st_c">0</b></span>
+      <span class="stat">min: <b id="st_min">—</b></span>
+      <span class="stat">max: <b id="st_max">—</b></span>
+    </div>
+    <div class="card plotwrap" id="plot"><div class="empty">Вставьте матрицу слева — тепловая карта появится здесь.</div></div>
+    <div id="notes"></div>
+  </div>
+</main>
+<script>
+'use strict';
+/* ---- чистые функции ---- */
+function parseNum(s){
+  s=String(s).trim().replace(/\s/g,'');
+  s=s.replace(/,(?=\d{3}(\D|$))/g,'');
+  return parseFloat(s.replace(',','.'));
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function csvEscape(v){v=String(v==null?'':v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function fmt(x,d){return x==null||!isFinite(x)?'—':x.toFixed(d==null?3:d);}
+function splitLine(line){
+  let p=line.split(/[;\t]/).map(x=>x.trim());
+  if(p.length===1&&line.indexOf(',')>=0)p=line.split(',').map(x=>x.trim());
+  return p;
+}
+function parseMatrix(text,header,rowLabels){
+  const lines=String(text).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(!lines.length)return{cols:[],rows:[],bad:0};
+  let cols=null,start=0;
+  if(header){cols=splitLine(lines[0]);start=1;if(rowLabels)cols=cols.slice(1);}
+  const rows=[];let bad=0;
+  for(let i=start;i<lines.length;i++){
+    const p=splitLine(lines[i]);
+    let label='',vals=p;
+    if(rowLabels){label=p[0]||('Строка '+(rows.length+1));vals=p.slice(1);}
+    const values=vals.map(v=>parseNum(v));
+    values.forEach(v=>{if(!isFinite(v))bad++;});
+    rows.push({label:label||('Строка '+(rows.length+1)),values});
+  }
+  const n=Math.max(...rows.map(r=>r.values.length));
+  if(!cols)cols=Array.from({length:n},(_,i)=>'Столбец '+(i+1));
+  while(cols.length<n)cols.push('Столбец '+(cols.length+1));
+  rows.forEach(r=>{while(r.values.length<n)r.values.push(NaN);});
+  return{cols,rows,bad};
+}
+function colorAt(v,min,max){
+  const BLUE=[91,155,213],WHITE=[255,255,255],RED=[226,91,91];
+  let t=max>min?(v-min)/(max-min):0.5;
+  t=Math.max(0,Math.min(1,t));
+  const mix=(a,b,u)=>a.map((x,i)=>Math.round(x+(b[i]-x)*u));
+  const c=t<0.5?mix(BLUE,WHITE,t*2):mix(WHITE,RED,(t-0.5)*2);
+  return'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function buildHeatmapSVG(m,c){
+  const nr=m.rows.length,nc=m.cols.length;
+  const labW=Math.min(190,Math.max(70,12+7*Math.max(...m.rows.map(r=>r.label.length))));
+  const cw=Math.min(76,Math.max(34,Math.floor(680/nc)));
+  const ch=Math.min(42,Math.max(26,Math.floor(420/nr)));
+  const headH=34,W=labW+nc*cw+24,H=headH+nr*ch+78;
+  const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">`;
+  svg+=`<rect width="${W}" height="${H}" fill="#191e26"/>`;
+  m.cols.forEach((col,j)=>{
+    svg+=`<text x="${labW+j*cw+cw/2}" y="${headH-10}" fill="#8b96a8" font-size="10.5" text-anchor="middle">${esc(cut(col,Math.max(4,Math.floor(cw/5.5))))}</text>`;
+  });
+  m.rows.forEach((row,i)=>{
+    const y=headH+i*ch;
+    svg+=`<text x="${labW-8}" y="${y+ch/2+4}" fill="#dce3ec" font-size="11.5" text-anchor="end">${esc(cut(row.label,26))}</text>`;
+    row.values.forEach((v,j)=>{
+      const x=labW+j*cw;
+      if(!isFinite(v)){
+        svg+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#202733" stroke="#191e26"><title>${esc(row.label)} / ${esc(m.cols[j])}: нет значения</title></rect>`;
+        svg+=`<text x="${x+cw/2}" y="${y+ch/2+4}" fill="#8b96a8" font-size="10.5" text-anchor="middle">—</text>`;
+        return;
+      }
+      const t=c.max>c.min?(v-c.min)/(c.max-c.min):0.5;
+      const fill=colorAt(v,c.min,c.max);
+      svg+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fill}" stroke="#191e26"><title>${esc(row.label)} / ${esc(m.cols[j])}: ${fmt(v,3)}</title></rect>`;
+      if(c.showVals&&cw>=34){
+        const tc=(t>0.3&&t<0.7)?'#1a1508':'#f2f5f9';
+        svg+=`<text x="${x+cw/2}" y="${y+ch/2+4}" fill="${tc}" font-size="10.5" text-anchor="middle" font-family="Consolas,monospace">${fmt(v,2)}</text>`;
+      }
+    });
+  });
+  const gy=headH+nr*ch+26,gx=labW,gw=Math.min(260,nc*cw);
+  svg+=`<defs><linearGradient id="hmgrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b9bd5"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#e25b5b"/></linearGradient></defs>`;
+  svg+=`<rect x="${gx}" y="${gy}" width="${gw}" height="12" fill="url(#hmgrad)" stroke="#384254"/>`;
+  svg+=`<text x="${gx}" y="${gy+28}" fill="#8b96a8" font-size="11" font-family="Consolas,monospace">${fmt(c.min,2)}</text>`;
+  svg+=`<text x="${gx+gw/2}" y="${gy+28}" fill="#8b96a8" font-size="11" text-anchor="middle" font-family="Consolas,monospace">${fmt((c.min+c.max)/2,2)}</text>`;
+  svg+=`<text x="${gx+gw}" y="${gy+28}" fill="#8b96a8" font-size="11" text-anchor="end" font-family="Consolas,monospace">${fmt(c.max,2)}</text>`;
+  svg+=`<text x="${gx+gw+14}" y="${gy+11}" fill="#8b96a8" font-size="11">шкала значений</text>`;
+  svg+='</svg>';
+  return svg;
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const LS='litagent_module_heatmap';
+let last=null;
+function render(){
+  save();
+  const box=$('#plot'),notes=$('#notes');
+  const m=parseMatrix($('#data').value,$('#hdr').checked,$('#rowlab').checked);
+  const setStats=(r,c,mn,mx)=>{$('#st_r').textContent=r;$('#st_c').textContent=c;$('#st_min').textContent=mn;$('#st_max').textContent=mx;};
+  if(!m.rows.length){
+    box.innerHTML='<div class="empty">Вставьте матрицу слева — тепловая карта появится здесь.</div>';
+    notes.innerHTML='';setStats(0,0,'—','—');last=null;return;
+  }
+  const vals=[];m.rows.forEach(r=>r.values.forEach(v=>{if(isFinite(v))vals.push(v);}));
+  let mn,mx;
+  if($('#auto').checked){
+    mn=vals.length?Math.min(...vals):0;mx=vals.length?Math.max(...vals):1;
+    if(mn===mx){mn-=1;mx+=1;}
+    $('#vmin').value=+mn.toFixed(4);$('#vmax').value=+mx.toFixed(4);
+  }else{
+    mn=parseNum($('#vmin').value);mx=parseNum($('#vmax').value);
+    if(!isFinite(mn)||!isFinite(mx)||mn>=mx){
+      box.innerHTML='<div class="empty">Карта не построена.</div>';
+      notes.innerHTML='<div class="card"><div class="note bad">Некорректный диапазон шкалы: нужно min &lt; max.</div></div>';
+      setStats(m.rows.length,m.cols.length,'—','—');last=null;return;
+    }
+  }
+  const c={min:mn,max:mx,showVals:$('#showvals').checked};
+  const svg=buildHeatmapSVG(m,c);
+  box.innerHTML=svg;
+  setStats(m.rows.length,m.cols.length,fmt(mn,2),fmt(mx,2));
+  notes.innerHTML=m.bad?'<div class="card"><div class="note warn">Нечисловых ячеек: '+m.bad+' — показаны как «—». Проверьте разделители и десятичную точку.</div></div>':'';
+  last={m,c,svg};
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({data:$('#data').value,hdr:$('#hdr').checked,rowlab:$('#rowlab').checked,
+    showvals:$('#showvals').checked,auto:$('#auto').checked,vmin:$('#vmin').value,vmax:$('#vmax').value}));}catch(e){}
+}
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#exp_svg').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  download('heatmap.svg',last.svg,'image/svg+xml');
+};
+$('#exp_csv').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  const rows=[[''].concat(last.m.cols)];
+  last.m.rows.forEach(r=>rows.push([r.label].concat(r.values.map(v=>isFinite(v)?fmt(v,4):''))));
+  download('heatmap-data.csv','\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\n'),'text/csv');
+};
+$('#example').onclick=()=>{
+  $('#data').value='; Контроль 1; Контроль 2; Контроль 3; Лечение 1; Лечение 2; Лечение 3\nBRCA1; -0.2; 0.1; -0.1; 1.8; 2.1; 1.6\nTP53; 0.3; -0.2; 0.1; -1.5; -1.9; -1.2\nMYC; 0.1; 0.2; -0.3; 2.4; 2.0; 2.6\nEGFR; -0.4; 0.0; 0.2; 1.2; 1.5; 0.9\nPTEN; 0.2; 0.3; -0.1; -0.8; -1.1; -0.6\nIL6; -0.1; 0.1; 0.0; 1.9; 2.3; 1.7';
+  $('#hdr').checked=true;$('#rowlab').checked=true;$('#showvals').checked=true;$('#auto').checked=true;
+  render();
+};
+$('#clear').onclick=()=>{$('#data').value='';render();};
+let timer=null;
+document.querySelectorAll('textarea,input').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    ['data','vmin','vmax'].forEach(k=>{if(s[k]!=null)$('#'+k).value=s[k];});
+    ['hdr','rowlab','showvals','auto'].forEach(k=>{if(s[k]!=null)$('#'+k).checked=s[k];});
+  }
+}catch(e){}
+render();
+</script>
+</body>
+</html>

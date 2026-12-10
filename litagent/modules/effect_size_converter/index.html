@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конвертер размеров эффекта — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Конвертер размеров эффекта</h1>
+  <span class="sub">d · r · OR · logOR · f²</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="export">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <label class="f">Из какой величины</label>
+    <select id="from">
+      <option value="d">Cohen's d</option>
+      <option value="r">Корреляция r</option>
+      <option value="logOR">logOR (натуральный логарифм OR)</option>
+      <option value="OR">Отношение шансов OR</option>
+      <option value="f2">f² Коэна</option>
+    </select>
+    <label class="f">Значение</label>
+    <input type="number" id="value" step="any" placeholder="например: 0.5">
+    <div class="row2">
+      <div><label class="f">n₁ (необязательно)</label><input type="number" id="n1" step="1" min="1"></div>
+      <div><label class="f">n₂ (необязательно)</label><input type="number" id="n2" step="1" min="1"></div>
+    </div>
+    <p class="hint">Если n₁ и n₂ не указаны, группы считаются равными (a = 4). Для неравных групп заполните оба поля: a = (n₁+n₂)²/(n₁·n₂).</p>
+    <p class="hint">Переводы d ↔ OR ↔ logOR не зависят от n. Переводы d ↔ r и f² ↔ r используют поправку a. Знак эффекта сохраняется, кроме входа f² (всегда ≥ 0). Ничего не отправляется на сервер.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Выберите величину и введите значение слева — таблица эквивалентов появится здесь.</div></div>
+</main>
+<script>
+'use strict';
+/* ---- конвертация размеров эффекта (чистые функции) ---- */
+function convertES(from,value,n1,n2){
+  if(!isFinite(value))return{err:'Введите числовое значение.'};
+  let a=4,unequal=false;
+  if(n1!=null&&n2!=null){
+    if(!(Number.isInteger(n1)&&Number.isInteger(n2)&&n1>=1&&n2>=1))return{err:'n₁ и n₂ должны быть целыми ≥ 1.'};
+    a=(n1+n2)*(n1+n2)/(n1*n2);unequal=n1!==n2;
+  }else if(n1!=null||n2!=null){
+    return{err:'Укажите оба размера групп n₁ и n₂ или оставьте оба поля пустыми.'};
+  }
+  let d;
+  if(from==='d')d=value;
+  else if(from==='r'){
+    if(!(value>-1&&value<1))return{err:'Корреляция r должна лежать строго между −1 и 1.'};
+    d=value*Math.sqrt(a)/Math.sqrt(1-value*value);
+  }else if(from==='logOR')d=value*Math.sqrt(3)/Math.PI;
+  else if(from==='OR'){
+    if(!(value>0))return{err:'Отношение шансов OR должно быть больше нуля.'};
+    d=Math.log(value)*Math.sqrt(3)/Math.PI;
+  }else if(from==='f2'){
+    if(!(value>=0))return{err:'f² Коэна не может быть отрицательным.'};
+    const r0=Math.sqrt(value/(1+value));
+    d=r0*Math.sqrt(a)/Math.sqrt(1-r0*r0);
+  }else return{err:'Неизвестная исходная величина.'};
+  const r=d/Math.sqrt(d*d+a);
+  const logOR=d*Math.PI/Math.sqrt(3);
+  const OR=Math.exp(logOR);
+  if(!isFinite(OR))return{err:'Слишком большое значение: OR выходит за пределы машинного представления.'};
+  const f2=r*r/(1-r*r);
+  const warns=[];
+  if(from==='f2'&&value>0)warns.push('f² не хранит знак эффекта: подразумевается положительное направление (d > 0).');
+  if(unequal)warns.push('Неравные группы: r и f² пересчитаны с поправкой a = (n₁+n₂)²/(n₁·n₂) = '+a.toFixed(4)+'.');
+  return{d,r,logOR,OR,f2,a,warns};
+}
+
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_effect_size_converter';
+const NAMES={d:"Cohen's d",r:'Корреляция r',logOR:'logOR',OR:'Отношение шансов OR',f2:'f² Коэна'};
+function fmt(x){return x==null||!isFinite(x)?'—':x.toFixed(6);}
+function num(id){const v=$('#'+id).value.trim();return v===''?null:Number(v.replace(',','.'));}
+function readInput(){
+  if($('#value').value.trim()==='')return null;
+  return convertES($('#from').value,num('value'),num('n1'),num('n2'));
+}
+function resultRows(r){
+  return[['d',fmt(r.d)],['r',fmt(r.r)],['logOR',fmt(r.logOR)],['OR',fmt(r.OR)],['f2',fmt(r.f2)]];
+}
+function render(){
+  const box=$('#out'),r=readInput();
+  if(!r){box.innerHTML='<div class="empty">Выберите величину и введите значение слева — таблица эквивалентов появится здесь.</div>';save();return;}
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';save();return;}
+  const trs=resultRows(r).map(([k,v])=>'<tr><td>'+esc(NAMES[k]||k)+'</td><td class="num">'+esc(v)+'</td></tr>').join('');
+  box.innerHTML=`<div class="card"><h3>Эквиваленты для ${esc(NAMES[$('#from').value])} = ${esc($('#value').value)}</h3>
+    <div class="big">
+      <div class="res"><b>${fmt(r.d)}</b><span>Cohen's d</span></div>
+      <div class="res"><b>${fmt(r.r)}</b><span>корреляция r</span></div>
+      <div class="res"><b>${fmt(r.OR)}</b><span>OR</span></div>
+    </div>
+    <table style="margin-top:12px"><tr><th>Величина</th><th>Значение</th></tr>${trs}</table>
+    <div class="formula">r = d/√(d² + a),  a = (n₁+n₂)²/(n₁·n₂) = ${fmt(r.a)}  (равные n: a = 4)
+d = r·√a/√(1 − r²)  (равные n: d = 2r/√(1 − r²))
+logOR = d·π/√3,  OR = exp(logOR),  d = logOR·√3/π
+f² = r²/(1 − r²),  r = √(f²/(1 + f²))</div>
+    ${r.warns.map(w=>'<div class="note warn">'+esc(w)+'</div>').join('')}
+    <div class="note">Переводы приближённые (предполагают нормальность и равные дисперсии групп). Для мета-анализа предпочитайте исходную метрику исследования; конвертацию указывайте в «Методах».</div>
+  </div>`;
+  save();
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({from:$('#from').value,value:$('#value').value,n1:$('#n1').value,n2:$('#n2').value}));}catch(e){}
+}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#export').onclick=()=>{
+  const r=readInput();
+  if(!r||r.err)return alert('Заполните корректное значение для конвертации.');
+  download('effect-size-conversion.csv',['metric,value',...resultRows(r).map(row=>row.map(csvEscape).join(','))].join('\n'));
+};
+$('#example').onclick=()=>{
+  $('#from').value='d';$('#value').value=1;$('#n1').value='';$('#n2').value='';
+  render();
+};
+$('#clear').onclick=()=>{
+  $('#value').value='';$('#n1').value='';$('#n2').value='';$('#from').value='d';
+  render();
+};
+let timer=null;
+document.querySelectorAll('.left input,.left select').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    if(s.from)$('#from').value=s.from;
+    ['value','n1','n2'].forEach(id=>{if(s[id]!=null)$('#'+id).value=s[id];});
+    render();
+  }
+}catch(e){}
+</script>
+</body>
+</html>

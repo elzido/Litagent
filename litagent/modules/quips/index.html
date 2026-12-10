@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUIPS: прогностические исследования — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+button.danger{color:var(--bad)}
+main{max-width:1060px;margin:0 auto;padding:18px 20px}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 17px;margin-bottom:16px;font-size:13px}
+.band{display:inline-block;border-radius:14px;padding:2px 12px;font-size:12px;margin-right:7px;border:1px solid}
+.band.ok{color:#a9dfb4;border-color:var(--ok)}
+.band.mod{color:#ecc98a;border-color:var(--warn)}
+.band.crit{color:#eba3a3;border-color:var(--bad)}
+.band.ni{color:var(--muted);border-color:var(--line2)}
+.study{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.study-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.study-head input{flex:1;min-width:180px;background:transparent;border:none;border-bottom:1px dashed var(--line2);
+  color:var(--text);font:inherit;font-weight:600;font-size:14.5px;padding:3px 2px}
+.study-head input:focus{outline:none;border-color:var(--accent)}
+.dom{padding:10px 16px;border-bottom:1px solid var(--line)}
+.dom:last-child{border-bottom:none}
+.dom h4{margin:0 0 6px;font-size:13px;color:var(--accent2)}
+.hints{margin:0 0 8px;padding-left:18px;font-size:12.5px;color:var(--muted)}
+.hints li{margin:2px 0}
+select{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:inherit;font-size:13px;padding:6px 10px}
+select:focus{outline:none;border-color:var(--accent)}
+.jrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jrow label{font-size:12.5px;color:var(--muted)}
+.note-in{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);
+  font:inherit;font-size:12.5px;padding:7px 10px;margin-top:8px}
+.note-in:focus{outline:none;border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.hint{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.empty{color:var(--muted);padding:26px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>QUIPS: риск смещений в прогностических исследованиях</h1>
+  <span class="sub">риск смещений в исследованиях прогностических факторов</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="exp_csv">Скачать CSV</button>
+</header>
+<main>
+  <div class="intro">
+    Добавьте исследования и по каждому из 6 доменов QUIPS вынесите суждение о риске смещений.
+    Сигнальные вопросы — подсказки (официальные формулировки QUIPS в переводе): они направляют рассуждение,
+    но суждение по домену ставит человек. Общий итог вычисляется автоматически как худший домен.
+    <div style="margin-top:7px">
+      <span class="band ok">Низкий</span><span class="band mod">Умеренный</span><span class="band crit">Высокий</span>
+    </div>
+    <div class="formula">ИТОГ = max(суждения доменов), порядок: Низкий &lt; Умеренный &lt; Высокий (как в ROBINS).
+Неоценённые домены не участвуют в итоге — заполните все 6 доменов.</div>
+    <p class="hint">Ссылка: Hayden JA et al. Evaluation of bias in studies of prognostic factors (QUIPS). Ann Intern Med 2013;158:280–286. Оценивайте риск смещений для конкретного прогностического фактора и исхода.</p>
+  </div>
+  <div class="toolbar"><button id="add" class="primary sm">+ Добавить исследование</button></div>
+  <div id="studies"></div>
+  <div class="card" id="summary" style="display:none"><h3>Сводная таблица</h3><div id="sumtable"></div>
+    <p class="hint">Экспорт CSV включает суждения по всем доменам и примечания — приложите его к материалам обзора.</p></div>
+</main>
+<script>
+'use strict';
+/* ---- данные инструмента и чистые функции ---- */
+const JUDGMENTS=['Низкий','Умеренный','Высокий'];
+const JCLS=['ok','mod','crit'];
+const DOMAINS=[
+ {id:'d1',title:'1. Участие в исследовании',qs:[
+  'Определена ли целевая популяция и источник набора участников?',
+  'Репрезентативна ли выборка для целевой популяции?',
+  'Набирались ли участники последовательно или случайно (а не выборочно)?',
+  'Достаточна ли доля участия (response rate) и описаны ли отказавшиеся?']},
+ {id:'d2',title:'2. Выбытие участников',qs:[
+  'Приемлема ли доля выбывших (потерь наблюдения)?',
+  'Описаны ли причины выбытия участников?',
+  'Сходны ли выбывшие с оставшимися по ключевым характеристикам?',
+  'Использованы ли адекватные методы работы с пропущенными данными?']},
+ {id:'d3',title:'3. Измерение прогностического фактора',qs:[
+  'Чётко ли определён прогностический фактор?',
+  'Валидно и надёжно ли измеряется прогностический фактор?',
+  'Измерялся ли фактор одинаково у всех участников?',
+  'Были ли оценщики фактора ослеплены к исходам?']},
+ {id:'d4',title:'4. Измерение исхода',qs:[
+  'Чётко ли определён исход?',
+  'Валидно и надёжно ли измеряется исход?',
+  'Измерялся ли исход одинаково у всех участников?',
+  'Были ли оценщики исхода ослеплены к прогностическому фактору?',
+  'Достаточно ли времени наблюдения для наступления исхода?']},
+ {id:'d5',title:'5. Конфаундинг',qs:[
+  'Выявлены ли важные конфаундеры?',
+  'Валидно и надёжно ли измерены конфаундеры?',
+  'Учтены ли конфаундеры в дизайне или анализе?',
+  'Адекватны ли методы учёта конфаундинга (стратификация, регрессия)?']},
+ {id:'d6',title:'6. Статистический анализ и отчётность',qs:[
+  'Достаточен ли объём выборки (число событий на переменную)?',
+  'Адекватна ли статистическая модель?',
+  'Представлены ли оценки эффекта с доверительными интервалами?',
+  'Нет ли признаков избирательной отчётности (selective reporting)?']}
+];
+function quipsOverall(judg){
+  // judg: объект {id домена: 0|1|2}; итог = худший среди оценённых доменов
+  let worst=-1,answered=0;
+  DOMAINS.forEach(d=>{
+    const j=judg?judg[d.id]:null;
+    if(j!==0&&j!==1&&j!==2)return;
+    answered++;
+    if(j>worst)worst=j;
+  });
+  if(worst<0)return{level:null,label:'—',cls:'ni',answered:0,total:DOMAINS.length};
+  return{level:worst,label:JUDGMENTS[worst],cls:JCLS[worst],answered,total:DOMAINS.length};
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_quips';
+let studies=[],seq=0,timer=null;
+const later=fn=>{clearTimeout(timer);timer=setTimeout(fn,300);};
+function newStudy(name){return{uid:++seq,name:name||'',judg:{},note:''};}
+function render(){
+  save();
+  const box=$('#studies');
+  if(!studies.length){
+    box.innerHTML='<div class="empty">Исследований пока нет. Нажмите «Добавить исследование» или «Пример».</div>';
+    $('#summary').style.display='none';return;
+  }
+  box.innerHTML=studies.map(st=>{
+    const ov=quipsOverall(st.judg);
+    return`<div class="study" data-uid="${st.uid}">
+      <div class="study-head">
+        <input type="text" value="${esc(st.name)}" placeholder="Название исследования (автор, год)" data-name="${st.uid}">
+        <span class="band ${ov.cls}">Итог: ${esc(ov.label)}</span>
+        <span class="hint" style="margin:0">домены: ${ov.answered}/${ov.total}</span>
+        <button class="sm danger" data-del="${st.uid}">Удалить</button>
+      </div>
+      ${DOMAINS.map(d=>{
+        const j=st.judg[d.id];
+        return`<div class="dom"><h4>${esc(d.title)}</h4>
+          <ul class="hints">${d.qs.map(q=>'<li>'+esc(q)+'</li>').join('')}</ul>
+          <div class="jrow"><label>Суждение по домену:</label>
+            <select data-uid="${st.uid}" data-dom="${d.id}">
+              <option value="">— не оценено —</option>
+              ${JUDGMENTS.map((t,i)=>`<option value="${i}"${j===i?' selected':''}>${esc(t)} риск смещения</option>`).join('')}
+            </select>
+            ${j!=null?`<span class="band ${JCLS[j]}">${esc(JUDGMENTS[j])}</span>`:''}
+          </div></div>`;
+      }).join('')}
+      ${ov.answered>0&&ov.answered<ov.total?'<div class="dom"><div class="note warn">Оценены не все домены ('+ov.answered+'/'+ov.total+'): итог предварительный, по худшему среди оценённых.</div></div>':''}
+      <div class="dom"><input class="note-in" data-note="${st.uid}" placeholder="Примечания и обоснование суждений (необязательно): фактор, исход, ключевые конфаундеры…" value="${esc(st.note)}"></div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-name]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.name);st.name=el.value;later(()=>{save();renderSummary();});
+  }));
+  box.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.note);st.note=el.value;later(save);
+  }));
+  box.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click',()=>{
+    const i=studies.findIndex(s=>s.uid===+el.dataset.del);
+    if(i>=0)studies.splice(i,1);render();
+  }));
+  box.querySelectorAll('select[data-dom]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.uid);
+    if(el.value==='')delete st.judg[el.dataset.dom];else st.judg[el.dataset.dom]=+el.value;
+    render();
+  }));
+  renderSummary();
+}
+function renderSummary(){
+  if(!studies.length){$('#summary').style.display='none';return;}
+  $('#summary').style.display='';
+  $('#sumtable').innerHTML=`<table><tr><th>Исследование</th>${DOMAINS.map(d=>'<th>'+esc(d.title.replace(/^\d+\.\s*/,''))+'</th>').join('')}<th>Итог</th></tr>
+    ${studies.map(st=>{
+      const ov=quipsOverall(st.judg);
+      return`<tr><td>${esc(st.name||'(без названия)')}</td>
+        ${DOMAINS.map(d=>{const j=st.judg[d.id];return'<td>'+(j!=null?`<span class="band ${JCLS[j]}">${esc(JUDGMENTS[j])}</span>`:'<span class="hint">—</span>')+'</td>';}).join('')}
+        <td><span class="band ${ov.cls}">${esc(ov.label)}</span></td></tr>`;
+    }).join('')}</table>`;
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify({studies,seq}));}catch(e){}}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+$('#exp_csv').onclick=()=>{
+  if(!studies.length)return alert('Добавьте хотя бы одно исследование.');
+  const head=['study',...DOMAINS.map(d=>d.id),'overall','domains_judged','note'];
+  const rows=studies.map(st=>{
+    const ov=quipsOverall(st.judg);
+    return[st.name,...DOMAINS.map(d=>st.judg[d.id]!=null?JUDGMENTS[st.judg[d.id]]:''),ov.label,ov.answered,st.note];
+  });
+  const csv=[head,...rows.map(r=>r.map(csvEscape))].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download='quips.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+$('#add').onclick=()=>{studies.push(newStudy(''));render();};
+$('#example').onclick=()=>{
+  const st1=newStudy('Petrov 2020');
+  st1.judg={d1:0,d2:0,d3:0,d4:0,d5:1,d6:0};
+  st1.note='Фактор: курение; исход: ХОБЛ. Конфаундинг умеренный: возраст учтён, стаж работы — нет.';
+  const st2=newStudy('Sidorov 2022');
+  st2.judg={d1:0,d2:2,d3:0,d4:1,d5:1,d6:0};
+  st2.note='Потери наблюдения 38%, причины не описаны — высокий риск смещения по выбытию.';
+  studies=[st1,st2];render();
+};
+$('#clear').onclick=()=>{
+  if(studies.length&&!confirm('Удалить все исследования?'))return;
+  studies=[];render();
+};
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){studies=s.studies||[];seq=s.seq||0;}
+}catch(e){}
+render();
+</script>
+</body>
+</html>

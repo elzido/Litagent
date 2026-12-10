@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расчёт размера выборки — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+.empty{color:var(--muted);padding:26px;text-align:center}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Расчёт размера выборки</h1>
+  <span class="sub">оценка среднего/доли · сравнение двух групп</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+</header>
+<main>
+  <div class="left">
+    <div class="tabs">
+      <button data-mode="mean" class="on">Оценка среднего</button>
+      <button data-mode="prop">Оценка доли</button>
+      <button data-mode="two_means">Два средних</button>
+      <button data-mode="two_props">Две доли</button>
+    </div>
+    <div id="f_mean">
+      <div class="row2">
+        <div><label class="f">SD (σ)</label><input type="number" id="sd" step="any" min="0"></div>
+        <div><label class="f">Допустимая ошибка E (полуширина ДИ)</label><input type="number" id="e_mean" step="any" min="0"></div>
+      </div>
+    </div>
+    <div id="f_prop" style="display:none">
+      <div class="row2">
+        <div><label class="f">Ожидаемая доля p (0–1)</label><input type="number" id="p" step="any" min="0" max="1"></div>
+        <div><label class="f">Допустимая ошибка E</label><input type="number" id="e_prop" step="any" min="0"></div>
+      </div>
+      <label class="f">Размер популяции N (необязательно, поправка)</label>
+      <input type="number" id="pop" step="1" min="1" placeholder="пусто = бесконечная популяция">
+      <p class="hint">При неизвестном p берите 0.5 — максимальный (консервативный) размер выборки.</p>
+    </div>
+    <div id="f_two_means" style="display:none">
+      <div class="row2">
+        <div><label class="f">Общее SD (σ)</label><input type="number" id="sigma" step="any" min="0"></div>
+        <div><label class="f">Разница средних Δ</label><input type="number" id="delta" step="any"></div>
+      </div>
+    </div>
+    <div id="f_two_props" style="display:none">
+      <div class="row2">
+        <div><label class="f">Доля в группе 1 (p1)</label><input type="number" id="p1" step="any" min="0" max="1"></div>
+        <div><label class="f">Доля в группе 2 (p2)</label><input type="number" id="p2" step="any" min="0" max="1"></div>
+      </div>
+    </div>
+    <div class="row2" id="f_conf">
+      <div><label class="f">Уровень доверия</label>
+        <select id="conf"><option value="0.90">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+    </div>
+    <div class="row2" id="f_test" style="display:none">
+      <div><label class="f">Уровень значимости α (двусторонний)</label>
+        <select id="alpha"><option value="0.10">0.10</option><option value="0.05" selected>0.05</option><option value="0.01">0.01</option></select></div>
+      <div><label class="f">Мощность (1−β)</label>
+        <select id="power"><option value="0.80" selected>80%</option><option value="0.90">90%</option></select></div>
+    </div>
+    <p class="hint">Все расчёты локальные, ничего не отправляется на сервер. Результат округляется вверх; для сравнения групп n указывается НА ГРУППУ (равные группы).</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Заполните поля слева — необходимый размер выборки появится здесь.</div></div>
+</main>
+<script>
+'use strict';
+/* ---- канонические статистические функции ---- */
+function qnorm(p){const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5;r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+
+/* ---- расчёты размера выборки (чистые функции) ---- */
+function nMean(sd,E,conf){
+  if(!(sd>0&&E>0&&conf>0&&conf<1))return null;
+  const z=qnorm(0.5+conf/2),n0=Math.pow(z*sd/E,2);
+  return{n0,n:Math.ceil(n0),z};
+}
+function nProp(p,E,conf,N){
+  if(!(p>0&&p<1&&E>0&&conf>0&&conf<1))return null;
+  const z=qnorm(0.5+conf/2),n0=z*z*p*(1-p)/(E*E);
+  let n=n0,adj=false;
+  if(N!=null&&isFinite(N)&&N>0){n=n0/(1+(n0-1)/N);adj=true;}
+  return{n0,n:Math.ceil(n),z,adj};
+}
+function nTwoMeans(sigma,delta,alpha,power){
+  if(!(sigma>0&&delta!==0&&isFinite(delta)&&alpha>0&&alpha<1&&power>0&&power<1))return null;
+  const za=qnorm(1-alpha/2),zb=qnorm(power);
+  const n0=Math.pow(za+zb,2)*2*sigma*sigma/(delta*delta);
+  return{n0,n:Math.ceil(n0),za,zb};
+}
+function nTwoProps(p1,p2,alpha,power){
+  if(!(p1>0&&p1<1&&p2>0&&p2<1&&p1!==p2&&alpha>0&&alpha<1&&power>0&&power<1))return null;
+  const za=qnorm(1-alpha/2),zb=qnorm(power),pb=(p1+p2)/2;
+  const num=Math.pow(za*Math.sqrt(2*pb*(1-pb))+zb*Math.sqrt(p1*(1-p1)+p2*(1-p2)),2);
+  const n0=num/Math.pow(p1-p2,2);
+  return{n0,n:Math.ceil(n0),za,zb,pb};
+}
+
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_sample_size';
+let mode='mean';
+const MODES=['mean','prop','two_means','two_props'];
+const TITLES={mean:'Оценка среднего',prop:'Оценка доли',two_means:'Сравнение двух средних',two_props:'Сравнение двух долей'};
+function num(id){const v=$('#'+id).value.trim();if(v==='')return null;const x=parseFloat(v.replace(',','.'));return isFinite(x)?x:null;}
+function readInputs(){
+  const conf=parseFloat($('#conf').value),alpha=parseFloat($('#alpha').value),power=parseFloat($('#power').value);
+  if(mode==='mean')return{sd:num('sd'),E:num('e_mean'),conf};
+  if(mode==='prop')return{p:num('p'),E:num('e_prop'),conf,N:num('pop')};
+  if(mode==='two_means')return{sigma:num('sigma'),delta:num('delta'),alpha,power};
+  return{p1:num('p1'),p2:num('p2'),alpha,power};
+}
+function compute(){
+  const r=readInputs();
+  if(mode==='mean'){
+    if(r.sd==null||r.E==null)return{wait:true};
+    if(!(r.sd>0))return{err:'SD должно быть больше нуля.'};
+    if(!(r.E>0))return{err:'Допустимая ошибка E должна быть больше нуля.'};
+    const c=nMean(r.sd,r.E,r.conf);
+    return{res:c,formula:'n = (z·SD/E)² = ('+c.z.toFixed(4)+'·'+r.sd+'/'+r.E+')² = '+c.n0.toFixed(2),
+      label:'необходимый n',notes:[]};
+  }
+  if(mode==='prop'){
+    if(r.p==null||r.E==null)return{wait:true};
+    if(!(r.p>0&&r.p<1))return{err:'Доля p должна лежать строго между 0 и 1.'};
+    if(!(r.E>0))return{err:'Допустимая ошибка E должна быть больше нуля.'};
+    if(r.N!=null&&!(r.N>=1))return{err:'Размер популяции N должен быть ≥ 1.'};
+    const c=nProp(r.p,r.E,r.conf,r.N);
+    const notes=[];
+    let formula='n₀ = z²·p(1−p)/E² = '+c.z.toFixed(4)+'²·'+r.p+'·'+(1-r.p).toFixed(4)+'/'+r.E+'² = '+c.n0.toFixed(2);
+    if(c.adj){formula+='\nn = n₀/(1+(n₀−1)/N) = '+c.n.toFixed(2)+'  (поправка на конечную популяцию N = '+r.N+')';
+      notes.push('Применена поправка на конечную популяцию: выборка не может превышать N.');}
+    if(r.p===0.5)notes.push('p = 0.5 даёт максимальный (консервативный) размер выборки.');
+    return{res:c,formula,label:'необходимый n',notes};
+  }
+  if(mode==='two_means'){
+    if(r.sigma==null||r.delta==null)return{wait:true};
+    if(!(r.sigma>0))return{err:'SD (σ) должно быть больше нуля.'};
+    if(r.delta===0)return{err:'Разница средних Δ не должна быть равна нулю.'};
+    const c=nTwoMeans(r.sigma,r.delta,r.alpha,r.power);
+    return{res:c,formula:'n на группу = (z_{α/2}+z_β)²·2σ²/Δ² = ('+c.za.toFixed(4)+'+'+c.zb.toFixed(4)+')²·2·'+r.sigma+'²/'+r.delta+'² = '+c.n0.toFixed(2),
+      label:'n на группу',notes:[{text:'Всего участников: '+(2*c.n)+' (две равные группы). Нормальное приближение; при малых n итеративно уточните по t-распределению.'}]};
+  }
+  if(r.p1==null||r.p2==null)return{wait:true};
+  if(!(r.p1>0&&r.p1<1&&r.p2>0&&r.p2<1))return{err:'Доли p1 и p2 должны лежать строго между 0 и 1.'};
+  if(r.p1===r.p2)return{err:'Доли p1 и p2 должны различаться.'};
+  const c=nTwoProps(r.p1,r.p2,r.alpha,r.power);
+  return{res:c,formula:'p̄ = (p1+p2)/2 = '+c.pb.toFixed(4)+'\nn на группу = (z_{α/2}·√(2p̄(1−p̄)) + z_β·√(p1(1−p1)+p2(1−p2)))²/(p1−p2)² = '+c.n0.toFixed(2),
+    label:'n на группу',notes:[{text:'Всего участников: '+(2*c.n)+' (две равные группы). Формула Флейса без поправки на непрерывность.'}]};
+}
+function render(){
+  const box=$('#out'),r=compute();
+  if(r.wait){box.innerHTML='<div class="empty">Заполните поля слева — необходимый размер выборки появится здесь.</div>';save();return;}
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';save();return;}
+  const c=r.res;
+  box.innerHTML=`<div class="card"><h3>${esc(TITLES[mode])}</h3>
+    <div class="big">
+      <div class="res"><b>${c.n}</b><span>${esc(r.label)} (округление вверх)</span></div>
+      <div class="res"><b>${c.n0.toFixed(2)}</b><span>до округления</span></div>
+    </div>
+    <div class="formula">${esc(r.formula)}</div>
+    ${r.notes.map(nt=>'<div class="note'+(nt.warn?' warn':'')+'">'+esc(nt.text)+'</div>').join('')}
+    <div class="note">Размер выборки рассчитан для двустороннего критерия. Округление всегда вверх — иначе заявленная точность/мощность не достигается.</div>
+  </div>`;
+  save();
+}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  MODES.forEach(k=>{$('#f_'+k).style.display=k===m?'':'none';});
+  const test=m==='two_means'||m==='two_props';
+  $('#f_conf').style.display=test?'none':'';
+  $('#f_test').style.display=test?'':'none';
+  render();
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({mode,
+    vals:Object.fromEntries(['sd','e_mean','p','e_prop','pop','sigma','delta','p1','p2'].map(id=>[id,$('#'+id).value])),
+    conf:$('#conf').value,alpha:$('#alpha').value,power:$('#power').value}));}catch(e){}
+}
+const EXAMPLES={
+  mean:{sd:10,e_mean:2,conf:'0.95'},
+  prop:{p:0.5,e_prop:0.05,pop:2000,conf:'0.95'},
+  two_means:{sigma:10,delta:5,alpha:'0.05',power:'0.80'},
+  two_props:{p1:0.30,p2:0.45,alpha:'0.05',power:'0.80'}
+};
+$('#example').onclick=()=>{
+  const ex=EXAMPLES[mode];
+  Object.keys(ex).forEach(k=>{const el=$('#'+k);if(el)el.value=ex[k];});
+  render();
+};
+$('#clear').onclick=()=>{
+  ['sd','e_mean','p','e_prop','pop','sigma','delta','p1','p2'].forEach(id=>$('#'+id).value='');
+  render();
+};
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+let timer=null;
+document.querySelectorAll('.left input,.left select').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    if(s.vals)Object.keys(s.vals).forEach(k=>{const el=$('#'+k);if(el)el.value=s.vals[k]||'';});
+    ['conf','alpha','power'].forEach(k=>{if(s[k])$('#'+k).value=s[k];});
+    setMode(s.mode||'mean');
+  }
+}catch(e){}
+render();
+</script>
+</body>
+</html>

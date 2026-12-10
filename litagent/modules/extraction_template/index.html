@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конструктор формы извлечения данных — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+
+.svgbox svg{width:100%;height:auto;display:block}
+.svgbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Конструктор формы извлечения данных</h1>
+  <span class="sub">data extraction template</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="exportcsv">CSV-шаблон</button>
+  <button class="sm" id="exportjson">JSON ↓</button>
+  <button class="sm" id="importjson">JSON ↑</button>
+</header>
+<main>
+  <div class="left">
+<div class="row2">
+  <div><label class="f">Название поля</label><input type="text" id="fname" placeholder="Размер выборки"></div>
+  <div><label class="f">Тип</label><select id="ftype"><option value="text">Текст</option><option value="number">Число</option><option value="date">Дата</option><option value="select">Селект</option><option value="yesno">Да/Нет</option></select></div>
+</div>
+<label class="f">Опции (для селекта, через запятую)</label>
+<input type="text" id="fopts" placeholder="РКИ, когортное, случай-контроль">
+<label class="f">Подсказка (опционально)</label>
+<input type="text" id="fhint" placeholder="общее число участников на старте">
+<div class="toolbar" style="margin-top:10px"><button class="primary sm" id="addfield">Добавить поле</button></div>
+<div id="fieldlist"></div>
+<input type="file" id="jsonfile" accept=".json" style="display:none">
+<p class="hint">Стандартный набор для старта: Автор/год, Страна, Дизайн, Популяция, Вмешательство, Компаратор, Исход, n, Эффект, SE/ДИ, Risk of bias, Примечания.</p>
+<button class="sm" id="std" style="margin-top:6px">Добавить стандартный набор</button>
+  </div>
+  <div class="right" id="out"><div class="empty">Добавьте поля слева.</div></div>
+</main>
+<script>
+'use strict';
+const LS='litagent_module_extraction_template';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:type||'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+function fmt(x,d){return x==null||!isFinite(x)?'—':Number(x).toFixed(d==null?3:d);}
+function parseNum(s){s=String(s??'').trim().replace(/\s/g,'');s=s.replace(/,(?=\d{3}(\D|$))/g,'');return parseFloat(s.replace(',','.'));}
+
+function fieldsToCsv(fields){
+  const head=fields.map(f=>f.name);
+  const example=fields.map(f=>f.type==='number'?'0':f.type==='date'?'2026-01-01':f.type==='yesno'?'да':f.type==='select'?(f.opts[0]||''):'');
+  const ce=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  return [head,example].map(r=>r.map(ce).join(',')).join('\n');
+}
+function validateFields(fields){
+  const errs=[];
+  const names=new Set();
+  fields.forEach((f,i)=>{
+    if(!f.name||!f.name.trim())errs.push('Поле '+(i+1)+': пустое название');
+    const key=(f.name||'').trim().toLowerCase();
+    if(names.has(key))errs.push('Поле «'+f.name+'»: дубликат названия');
+    names.add(key);
+    if(f.type==='select'&&(!f.opts||!f.opts.length))errs.push('Поле «'+f.name+'»: селект без опций');
+  });
+  return errs;
+}
+/* ==== UI ==== */
+let F=[];
+function extraSave(){return{fields:F};}
+function extraLoad(s){if(Array.isArray(s.fields))F=s.fields;}
+function renderList(){
+  $('#fieldlist').innerHTML=F.map((f,i)=>`<div class="card" style="padding:8px 12px;margin-bottom:6px">
+    <b>${esc(f.name)}</b> <span class="badge">${esc(f.type)}</span>${f.opts&&f.opts.length?' <span class="hint">'+esc(f.opts.join(', '))+'</span>':''}
+    <span style="float:right">
+      <button class="sm" data-up="${i}">↑</button> <button class="sm" data-down="${i}">↓</button> <button class="sm" data-del="${i}">✕</button>
+    </span></div>`).join('')||'<p class="hint">Полей пока нет.</p>';
+  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){[F[i-1],F[i]]=[F[i],F[i-1]];render();saveGeneric();}});
+  document.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>{const i=+b.dataset.down;if(i<F.length-1){[F[i+1],F[i]]=[F[i],F[i+1]];render();saveGeneric();}});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{F.splice(+b.dataset.del,1);render();saveGeneric();});
+}
+function render(){
+  renderList();
+  const box=$('#out');
+  if(!F.length){box.innerHTML='<div class="empty">Добавьте поля слева.</div>';return;}
+  const errs=validateFields(F);
+  const inputs=F.map(f=>{
+    const label='<label class="f">'+esc(f.name)+(f.hint?' <span class="hint">('+esc(f.hint)+')</span>':'')+'</label>';
+    if(f.type==='select')return label+'<select>'+f.opts.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>';
+    if(f.type==='yesno')return label+'<select><option>да</option><option>нет</option></select>';
+    return label+'<input type="'+(f.type==='number'?'number':f.type==='date'?'date':'text')+'" disabled placeholder="предпросмотр">';
+  }).join('');
+  box.innerHTML=`<div class="card"><h3>Предпросмотр формы (${F.length} полей)</h3>${inputs}
+    ${errs.length?'<div class="note bad">'+errs.map(esc).join('<br>')+'</div>':'<div class="note">Форма готова к экспорту: CSV-шаблон откроется в Excel, JSON можно импортировать обратно.</div>'}</div>`;
+}
+$('#addfield').onclick=()=>{
+  const name=$('#fname').value.trim();
+  if(!name)return;
+  F.push({name,type:$('#ftype').value,opts:$('#fopts').value.split(',').map(s=>s.trim()).filter(Boolean),hint:$('#fhint').value.trim()});
+  $('#fname').value='';$('#fopts').value='';$('#fhint').value='';
+  render();saveGeneric();
+};
+$('#std').onclick=()=>{
+  [['Автор/год','text'],['Страна','text'],['Дизайн исследования','select','РКИ, когортное, случай-контроль, поперечное'],
+   ['Популяция','text'],['Вмешательство/экспозиция','text'],['Компаратор','text'],['Основной исход','text'],
+   ['n (вмешательство)','number'],['n (контроль)','number'],['Эффект (OR/RR/MD)','number'],['SE или 95% ДИ','text'],
+   ['Risk of bias','select','низкий, некоторые опасения, высокий'],['Примечания','text']].forEach(x=>{
+    F.push({name:x[0],type:x[1],opts:x[2]?x[2].split(', '):[],hint:''});
+  });
+  render();saveGeneric();
+};
+$('#exportcsv').onclick=()=>{if(!F.length)return alert('Нет полей.');download('extraction-template.csv',fieldsToCsv(F));};
+$('#exportjson').onclick=()=>{if(!F.length)return alert('Нет полей.');download('extraction-template.json',JSON.stringify({fields:F},null,1),'application/json');};
+$('#importjson').onclick=()=>$('#jsonfile').click();
+$('#jsonfile').addEventListener('change',()=>{
+  const f=$('#jsonfile').files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{const s=JSON.parse(String(rd.result));if(!Array.isArray(s.fields))throw new Error('нет fields');F=s.fields;render();saveGeneric();}catch(e){alert('Не похоже на шаблон: '+e.message);}$('#jsonfile').value='';};
+  rd.readAsText(f);
+});
+function example(){$('#std').click();}
+
+/* ---- общая проводка UI ---- */
+function saveGeneric(){try{const v={};document.querySelectorAll('.left [id]').forEach(el=>{if(el.type==='file')return;v[el.id]=el.value;});
+  localStorage.setItem(LS,JSON.stringify({fields:v,extra:typeof extraSave==='function'?extraSave():null}));}catch(e){}}
+function loadGeneric(){try{const s=JSON.parse(localStorage.getItem(LS));
+  if(s&&s.fields){Object.keys(s.fields).forEach(k=>{const el=document.getElementById(k);if(el&&el.type!=='file')el.value=s.fields[k];});
+  if(s.extra&&typeof extraLoad==='function')extraLoad(s.extra);}}catch(e){}}
+if(typeof example==='function')$('#example').onclick=example;
+$('#clear').onclick=typeof clearAll==='function'?clearAll:()=>{document.querySelectorAll('.left input:not([type=file]),.left textarea').forEach(el=>el.value='');render();saveGeneric();};
+let _t=null;
+document.querySelectorAll('.left input,.left textarea,.left select').forEach(el=>el.addEventListener('input',()=>{clearTimeout(_t);_t=setTimeout(()=>{render();saveGeneric();},300);}));
+loadGeneric();render();
+
+</script>
+</body>
+</html>

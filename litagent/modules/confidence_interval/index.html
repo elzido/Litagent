@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доверительные интервалы — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Доверительные интервалы</h1>
+  <span class="sub">среднее (t) · доля (Wald/Wilson/Clopper–Pearson)</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="export">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <div class="tabs">
+      <button id="tab_mean" class="on">Среднее</button>
+      <button id="tab_prop">Доля</button>
+    </div>
+    <label class="f">Уровень доверия</label>
+    <select id="level">
+      <option value="0.90">90%</option>
+      <option value="0.95" selected>95%</option>
+      <option value="0.99">99%</option>
+    </select>
+    <div id="mean_fields">
+      <div class="row2">
+        <div><label class="f">n</label><input type="number" id="n" step="1" min="2"></div>
+        <div><label class="f">Среднее</label><input type="number" id="mean" step="any"></div>
+      </div>
+      <label class="f">Что известно о разбросе</label>
+      <select id="spread_kind">
+        <option value="sd">SD (стандартное отклонение)</option>
+        <option value="se">SE (стандартная ошибка)</option>
+      </select>
+      <label class="f">Значение SD / SE</label>
+      <input type="number" id="spread" step="any" min="0">
+    </div>
+    <div id="prop_fields" style="display:none">
+      <div class="row2">
+        <div><label class="f">x (успехи)</label><input type="number" id="x" step="1" min="0"></div>
+        <div><label class="f">n (всего)</label><input type="number" id="pn" step="1" min="1"></div>
+      </div>
+      <p class="hint">Например: 40 событий из 100 пациентов. Доля p̂ = x/n.</p>
+    </div>
+    <p class="hint">Для среднего используется t-распределение с df = n − 1. Для доли показаны три метода; при малых n и крайних долях предпочтителен Clopper–Pearson («точный»). Ничего не отправляется на сервер.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Заполните поля слева — доверительный интервал появится здесь.</div></div>
+</main>
+<script>
+'use strict';
+/* ---- канонические статистические функции ---- */
+function lgamma(x){const g=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);
+  x-=1;let a=0.99999999999980993;const t=x+7.5;
+  for(let i=0;i<8;i++)a+=g[i]/(x+i+1);
+  return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);}
+function betacf(a,b,x){const MAXIT=200,EPS=3e-14,FPMIN=1e-300;
+  let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;
+  if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){const m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;
+    const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break;}
+  return h;}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;
+  const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
+function pT2(t,df){return ibeta(df/2,0.5,df/(df+t*t));}      // двустороннее p для t
+function qnorm(p){const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5;r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+
+/* ---- критические значения и интервалы ---- */
+function tCrit(df,alpha){
+  let lo=0,hi=1;
+  while(pT2(hi,df)>alpha&&hi<1e6)hi*=2;
+  for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(pT2(mid,df)>alpha)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+function ibetaInv(a,b,p){
+  if(p<=0)return 0;if(p>=1)return 1;
+  let lo=0,hi=1;
+  for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(ibeta(a,b,mid)<p)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+function ciMean(inp){
+  const n=inp.n,mean=inp.mean,level=inp.level;
+  if(!(Number.isInteger(n)&&n>=2))return{err:'n должен быть целым ≥ 2.'};
+  if(!isFinite(mean))return{err:'Укажите выборочное среднее.'};
+  let se;
+  if(inp.se!=null){
+    if(!(isFinite(inp.se)&&inp.se>0))return{err:'SE должен быть больше нуля.'};
+    se=inp.se;
+  }else{
+    if(!(isFinite(inp.sd)&&inp.sd>0))return{err:'SD должен быть больше нуля.'};
+    se=inp.sd/Math.sqrt(n);
+  }
+  const tc=tCrit(n-1,1-level);
+  const warns=[];
+  if(n<30)warns.push('Малая выборка (n < 30): интервал опирается на предположение о приблизительной нормальности данных.');
+  return{n,mean,se,tc,level,lo:mean-tc*se,hi:mean+tc*se,warns};
+}
+function ciProp(inp){
+  const x=inp.x,n=inp.n,level=inp.level;
+  if(!(Number.isInteger(n)&&n>=1))return{err:'n должен быть целым ≥ 1.'};
+  if(!(Number.isInteger(x)&&x>=0&&x<=n))return{err:'Число успехов x должно быть целым от 0 до n.'};
+  const alpha=1-level,z=qnorm(1-alpha/2),p=x/n;
+  const warns=[];
+  const seW=Math.sqrt(p*(1-p)/n);
+  let wLo=p-z*seW,wHi=p+z*seW;
+  if(wLo<0||wHi>1){
+    warns.push('Wald-интервал выходит за [0; 1] — границы обрезаны. При малых n или крайних долях используйте Wilson или Clopper–Pearson.');
+    wLo=Math.max(0,wLo);wHi=Math.min(1,wHi);
+  }
+  const z2=z*z,den=1+z2/n;
+  const cen=(p+z2/(2*n))/den;
+  const half=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n))/den;
+  const lo=x===0?0:ibetaInv(x,n-x+1,alpha/2);
+  const hi=x===n?1:ibetaInv(x+1,n-x,1-alpha/2);
+  if(x===0||x===n)warns.push('Крайняя доля (x = 0 или x = n): Wald-интервал вырожден, рекомендуется Clopper–Pearson.');
+  if(n*p<5||n*(1-p)<5)warns.push('Мало успехов или неудач (< 5): нормальное приближение (Wald) ненадёжно.');
+  return{x,n,p,z,level,wald:[wLo,wHi],wilson:[cen-half,cen+half],cp:[lo,hi],warns};
+}
+
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_confidence_interval';
+let mode='mean';
+function fmt(x){return x==null||!isFinite(x)?'—':x.toFixed(4);}
+function num(id){const v=$('#'+id).value.trim();return v===''?null:Number(v.replace(',','.'));}
+function level(){return Number($('#level').value);}
+function pct(l){return Math.round(l*100)+'%';}
+function readInput(){
+  if(mode==='mean'){
+    if(['n','mean','spread'].every(id=>$('#'+id).value.trim()===''))return null;
+    const inp={n:num('n'),mean:num('mean'),level:level()};
+    if($('#spread_kind').value==='se')inp.se=num('spread');else inp.sd=num('spread');
+    return ciMean(inp);
+  }
+  if($('#x').value.trim()===''&&$('#pn').value.trim()==='')return null;
+  return ciProp({x:num('x'),n:num('pn'),level:level()});
+}
+function resultRows(r){
+  if(mode==='mean'){
+    return [0.90,0.95,0.99].map(l=>{
+      const c=ciMean({n:r.n,mean:r.mean,se:r.se,level:l});
+      return['ДИ '+pct(l),'['+fmt(c.lo)+'; '+fmt(c.hi)+']'];
+    });
+  }
+  return[['Wald','['+fmt(r.wald[0])+'; '+fmt(r.wald[1])+']'],
+    ['Wilson','['+fmt(r.wilson[0])+'; '+fmt(r.wilson[1])+']'],
+    ['Clopper–Pearson (точный)','['+fmt(r.cp[0])+'; '+fmt(r.cp[1])+']']];
+}
+function render(){
+  const box=$('#out'),r=readInput();
+  if(!r){box.innerHTML='<div class="empty">Заполните поля слева — доверительный интервал появится здесь.</div>';save();return;}
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';save();return;}
+  const trs=resultRows(r).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="num">'+esc(v)+'</td></tr>').join('');
+  let head,big,formula;
+  if(mode==='mean'){
+    head='ДИ среднего · n = '+r.n+' · уровень '+pct(r.level);
+    big=`<div class="res"><b>[${fmt(r.lo)}; ${fmt(r.hi)}]</b><span>${pct(r.level)} ДИ среднего</span></div>
+      <div class="res"><b>${fmt(r.se)}</b><span>SE среднего</span></div>
+      <div class="res"><b>${fmt(r.tc)}</b><span>t_crit(df = ${r.n-1})</span></div>`;
+    formula='SE = SD/√n (или задан напрямую)\nCI = mean ± t_crit(df = n−1, α)·SE,  α = 1 − уровень';
+  }else{
+    head='ДИ доли · x = '+r.x+' из '+r.n+' · p̂ = '+fmt(r.p)+' · уровень '+pct(r.level);
+    big=`<div class="res"><b>[${fmt(r.wilson[0])}; ${fmt(r.wilson[1])}]</b><span>Wilson (рекомендуется)</span></div>
+      <div class="res"><b>[${fmt(r.cp[0])}; ${fmt(r.cp[1])}]</b><span>Clopper–Pearson</span></div>`;
+    formula='Wald: p̂ ± z·√(p̂(1−p̂)/n)\nWilson: (p̂ + z²/2n ± z·√(p̂(1−p̂)/n + z²/4n²))/(1 + z²/n)\nClopper–Pearson: lower = B⁻¹(α/2; x, n−x+1), upper = B⁻¹(1−α/2; x+1, n−x)\nпри x=0 lower=0; при x=n upper=1;  z = Φ⁻¹(1−α/2)';
+  }
+  box.innerHTML=`<div class="card"><h3>${esc(head)}</h3>
+    <div class="big">${big}</div>
+    <table style="margin-top:12px"><tr><th>Метод / уровень</th><th>Интервал</th></tr>${trs}</table>
+    <div class="formula">${esc(formula)}</div>
+    ${r.warns.map(w=>'<div class="note warn">'+esc(w)+'</div>').join('')}
+    <div class="note">В отчёте указывайте метод построения интервала и уровень доверия. Для долей в медицинских обзорах чаще рекомендуют Wilson или точный Clopper–Pearson.</div>
+  </div>`;
+  save();
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({mode,level:$('#level').value,
+    n:$('#n').value,mean:$('#mean').value,spread_kind:$('#spread_kind').value,spread:$('#spread').value,
+    x:$('#x').value,pn:$('#pn').value}));}catch(e){}
+}
+function setMode(m){
+  mode=m;
+  $('#tab_mean').classList.toggle('on',m==='mean');
+  $('#tab_prop').classList.toggle('on',m==='prop');
+  $('#mean_fields').style.display=m==='mean'?'':'none';
+  $('#prop_fields').style.display=m==='prop'?'':'none';
+  render();
+}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#export').onclick=()=>{
+  const r=readInput();
+  if(!r||r.err)return alert('Заполните корректные данные для построения интервала.');
+  download('confidence-interval.csv',['method,interval',...resultRows(r).map(row=>row.map(csvEscape).join(','))].join('\n'));
+};
+$('#example').onclick=()=>{
+  if(mode==='mean'){
+    $('#n').value=25;$('#mean').value=50;$('#spread_kind').value='sd';$('#spread').value=10;$('#level').value='0.95';
+  }else{
+    $('#x').value=40;$('#pn').value=100;$('#level').value='0.95';
+  }
+  render();
+};
+$('#clear').onclick=()=>{
+  ['n','mean','spread','x','pn'].forEach(id=>$('#'+id).value='');
+  $('#level').value='0.95';$('#spread_kind').value='sd';
+  render();
+};
+$('#tab_mean').onclick=()=>setMode('mean');
+$('#tab_prop').onclick=()=>setMode('prop');
+let timer=null;
+document.querySelectorAll('.left input,.left select').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    ['level','n','mean','spread_kind','spread','x','pn'].forEach(id=>{if(s[id]!=null)$('#'+id).value=s[id];});
+    setMode(s.mode==='prop'?'prop':'mean');
+  }
+}catch(e){}
+</script>
+</body>
+</html>

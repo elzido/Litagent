@@ -1,0 +1,7 @@
+{
+  "id": "search_translator",
+  "title": "Транслятор поисковых запросов между базами",
+  "description": "Перевод запроса из синтаксиса PubMed в Embase, Cochrane Library, Web of Science и Scopus: полевые теги ([tiab], [mh], [ti]…), фразы, скобки и операторы сохраняются; неподдерживаемые элементы помечаются.",
+  "category": "search", "icon": "search", "version": "1.0",
+  "features": ["PubMed → Embase / Cochrane / WoS / Scopus", "Полевые теги и MeSH", "Фразы и скобки сохраняются", "Предупреждения о потерях", "Копирование результата", "Всё локально"]
+}

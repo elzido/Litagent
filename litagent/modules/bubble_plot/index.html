@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пузырьковая диаграмма — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:430px;min-width:360px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 9px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{width:100%;height:230px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.stat{display:inline-block;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 13px;margin:0 8px 8px 0;font-size:13px}
+.stat b{font-family:var(--mono);color:var(--accent2)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.plotwrap{overflow-x:auto}
+#plot svg{max-width:100%;height:auto}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:950px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Пузырьковая диаграмма</h1>
+  <span class="sub">x, y и размер пузыря</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="sm" id="exp_svg">Скачать SVG</button>
+  <button class="primary sm" id="exp_csv">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <p class="hint" style="margin:0 0 6px">Одна строка — один пузырь:<br>
+    <b>x; y; размер; метка</b> (метка необязательна). Размер &gt; 0 — например, объём выборки. Разделитель «;» или табуляция.</p>
+    <textarea id="data" placeholder="10; 0.15; 45; Smith 2018&#10;20; 0.32; 80; Lee 2019"></textarea>
+    <div class="row2">
+      <div><label class="f">Макс. радиус, px</label><input type="number" id="rmax" step="1" min="4" value="24"></div>
+      <div><label class="f">Цвет</label>
+        <select id="color"><option value="sign">по знаку y</option><option value="single">единый</option></select></div>
+    </div>
+    <div class="row2">
+      <div><label class="f">Подпись оси X</label><input type="text" id="xlab" value="Доза"></div>
+      <div><label class="f">Подпись оси Y</label><input type="text" id="ylab" value="Эффект"></div>
+    </div>
+    <div class="formula">r = rMax · √(размер / maxРазмер)
+площадь пузыря ∝ размеру</div>
+    <p class="hint">Наведите курсор на пузырь, чтобы увидеть значения. Всё считается локально.</p>
+  </div>
+  <div class="right">
+    <div class="toolbar">
+      <span class="stat">пузырей: <b id="st_n">0</b></span>
+      <span class="stat">max размер: <b id="st_max">—</b></span>
+    </div>
+    <div class="card plotwrap" id="plot"><div class="empty">Вставьте данные слева — диаграмма появится здесь.</div></div>
+    <div id="notes"></div>
+  </div>
+</main>
+<script>
+'use strict';
+/* ---- чистые функции ---- */
+function parseNum(s){
+  s=String(s).trim().replace(/\s/g,'');
+  s=s.replace(/,(?=\d{3}(\D|$))/g,'');
+  return parseFloat(s.replace(',','.'));
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function csvEscape(v){v=String(v==null?'':v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function fmt(x,d){return x==null||!isFinite(x)?'—':x.toFixed(d==null?3:d);}
+function niceTicks(lo,hi){
+  const span=hi-lo;if(!(span>0))return[lo];
+  const step0=span/6,mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  let step=mag;
+  [1,2,2.5,5,10].some(m=>{if(m*mag>=step0){step=m*mag;return true;}return false;});
+  const ticks=[];
+  for(let t=Math.ceil(lo/step)*step;t<=hi+1e-9;t+=step)ticks.push(+t.toFixed(10));
+  return ticks;
+}
+function parseBubble(text){
+  const rows=[],bad=[];
+  String(text).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach((line,li)=>{
+    const p=line.split(/[;\t]/).map(x=>x.trim());
+    if(li===0&&/метка|label|study|исслед/i.test(p[0])&&isNaN(parseNum(p[1])))return;
+    if(p.length<3){bad.push(line);return;}
+    const x=parseNum(p[0]),y=parseNum(p[1]),size=parseNum(p[2]);
+    if(!isFinite(x)||!isFinite(y)||!isFinite(size)||size<=0){bad.push(line);return;}
+    rows.push({x,y,size,label:p[3]||('Точка '+(rows.length+1))});
+  });
+  return{rows,bad};
+}
+function rScale(size,maxSize,rMax){
+  if(!(maxSize>0)||!(size>0))return 0;
+  return rMax*Math.sqrt(size/maxSize);
+}
+function buildBubbleSVG(rows,c){
+  const W=880,H=560,L=72,R=24,T=46,B=62,pw=W-L-R,ph=H-T-B;
+  const maxSize=Math.max(...rows.map(r=>r.size));
+  let xlo=Math.min(0,...rows.map(r=>r.x)),xhi=Math.max(0,...rows.map(r=>r.x));
+  let ylo=Math.min(0,...rows.map(r=>r.y)),yhi=Math.max(0,...rows.map(r=>r.y));
+  const xp=(xhi-xlo)*0.1||1,yp=(yhi-ylo)*0.12||1;
+  xlo-=xp;xhi+=xp;ylo-=yp;yhi+=yp;
+  const X=v=>L+(v-xlo)/(xhi-xlo)*pw,Y=v=>T+ph-(v-ylo)/(yhi-ylo)*ph;
+  const colOf=r=>c.color==='sign'?(r.y>=0?'#5b9bd5':'#e25b5b'):'#e0a437';
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">`;
+  svg+=`<rect width="${W}" height="${H}" fill="#191e26"/>`;
+  niceTicks(xlo,xhi).forEach(t=>{
+    svg+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${T+ph}" stroke="#2b3341"/>`;
+    svg+=`<text x="${X(t)}" y="${T+ph+18}" fill="#8b96a8" font-size="11" text-anchor="middle" font-family="Consolas,monospace">${t}</text>`;
+  });
+  niceTicks(ylo,yhi).forEach(t=>{
+    svg+=`<line x1="${L}" y1="${Y(t)}" x2="${L+pw}" y2="${Y(t)}" stroke="#2b3341"/>`;
+    svg+=`<text x="${L-8}" y="${Y(t)+4}" fill="#8b96a8" font-size="11" text-anchor="end" font-family="Consolas,monospace">${t}</text>`;
+  });
+  if(ylo<0&&yhi>0)svg+=`<line x1="${L}" y1="${Y(0)}" x2="${L+pw}" y2="${Y(0)}" stroke="#8b96a8" stroke-dasharray="4 4"/>`;
+  if(xlo<0&&xhi>0)svg+=`<line x1="${X(0)}" y1="${T}" x2="${X(0)}" y2="${T+ph}" stroke="#8b96a8" stroke-dasharray="4 4"/>`;
+  svg+=`<line x1="${L}" y1="${T+ph}" x2="${L+pw}" y2="${T+ph}" stroke="#8b96a8"/>`;
+  svg+=`<line x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}" stroke="#8b96a8"/>`;
+  [...rows].sort((a,b)=>b.size-a.size).forEach(r=>{
+    const rad=Math.max(2,rScale(r.size,maxSize,c.rMax)),col=colOf(r);
+    svg+=`<circle cx="${X(r.x)}" cy="${Y(r.y)}" r="${rad}" fill="${col}" fill-opacity="0.55" stroke="${col}" stroke-width="1.5"><title>${esc(r.label)}: x = ${fmt(r.x,2)}, y = ${fmt(r.y,2)}, размер = ${fmt(r.size,1)}</title></circle>`;
+  });
+  const labeled=rows.length<=20?rows:[...rows].sort((a,b)=>b.size-a.size).slice(0,12);
+  labeled.forEach(r=>{
+    const rad=Math.max(2,rScale(r.size,maxSize,c.rMax));
+    svg+=`<text x="${X(r.x)+rad+4}" y="${Y(r.y)+3}" fill="#dce3ec" font-size="10.5">${esc(r.label)}</text>`;
+  });
+  if(c.color==='sign'){
+    svg+=`<circle cx="${W-R-230}" cy="18" r="5" fill="#5b9bd5"/><text x="${W-R-220}" y="22" fill="#dce3ec" font-size="11.5">y ≥ 0</text>`;
+    svg+=`<circle cx="${W-R-150}" cy="18" r="5" fill="#e25b5b"/><text x="${W-R-140}" y="22" fill="#dce3ec" font-size="11.5">y &lt; 0</text>`;
+  }else{
+    svg+=`<circle cx="${W-R-230}" cy="18" r="5" fill="#e0a437"/><text x="${W-R-220}" y="22" fill="#dce3ec" font-size="11.5">все точки</text>`;
+  }
+  svg+=`<text x="${W-R-14}" y="22" fill="#8b96a8" font-size="11" text-anchor="end">r ∝ √размер</text>`;
+  svg+=`<text x="${L+pw/2}" y="${H-14}" fill="#8b96a8" font-size="12" text-anchor="middle">${esc(c.xlab)}</text>`;
+  svg+=`<text x="18" y="${T+ph/2}" fill="#8b96a8" font-size="12" text-anchor="middle" transform="rotate(-90 18 ${T+ph/2})">${esc(c.ylab)}</text>`;
+  svg+='</svg>';
+  return svg;
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const LS='litagent_module_bubble_plot';
+let last=null;
+function cfg(){
+  return{rMax:Math.max(4,parseNum($('#rmax').value)||24),color:$('#color').value,
+    xlab:$('#xlab').value.trim()||'X',ylab:$('#ylab').value.trim()||'Y'};
+}
+function render(){
+  save();
+  const c=cfg(),box=$('#plot'),notes=$('#notes');
+  const parsed=parseBubble($('#data').value);
+  if(!parsed.rows.length){
+    box.innerHTML='<div class="empty">Вставьте данные слева — диаграмма появится здесь. Формат: «x; y; размер; метка».</div>';
+    notes.innerHTML=parsed.bad.length?'<div class="card"><div class="note warn">Пропущено строк: '+parsed.bad.length+' — нужны числа x, y и размер &gt; 0.</div></div>':'';
+    $('#st_n').textContent='0';$('#st_max').textContent='—';last=null;return;
+  }
+  const svg=buildBubbleSVG(parsed.rows,c);
+  box.innerHTML=svg;
+  $('#st_n').textContent=parsed.rows.length;
+  $('#st_max').textContent=fmt(Math.max(...parsed.rows.map(r=>r.size)),1);
+  notes.innerHTML=parsed.bad.length?'<div class="card"><div class="note warn">Пропущено строк: '+parsed.bad.length+' — некорректные числа или размер ≤ 0.</div></div>':'';
+  last={rows:parsed.rows,svg};
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({data:$('#data').value,rmax:$('#rmax').value,color:$('#color').value,xlab:$('#xlab').value,ylab:$('#ylab').value}));}catch(e){}
+}
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#exp_svg').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  download('bubble-plot.svg',last.svg,'image/svg+xml');
+};
+$('#exp_csv').onclick=()=>{
+  if(!last)return alert('Сначала введите данные.');
+  const rows=[['label','x','y','size']];
+  last.rows.forEach(r=>rows.push([r.label,fmt(r.x,4),fmt(r.y,4),fmt(r.size,2)]));
+  download('bubble-data.csv','\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\n'),'text/csv');
+};
+$('#example').onclick=()=>{
+  $('#data').value='10; 0.15; 45; Smith 2018\n20; 0.32; 80; Lee 2019\n30; 0.28; 120; Garcia 2020\n40; 0.55; 60; Ivanov 2021\n50; 0.48; 150; Chen 2022\n60; 0.72; 90; Novak 2020\n25; -0.10; 70; Petrov 2019\n45; 0.62; 110; Kim 2021';
+  $('#rmax').value='24';$('#color').value='sign';$('#xlab').value='Доза, мг';$('#ylab').value='Эффект';
+  render();
+};
+$('#clear').onclick=()=>{$('#data').value='';render();};
+let timer=null;
+document.querySelectorAll('textarea,input,select').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s)['data','rmax','color','xlab','ylab'].forEach(k=>{if(s[k]!=null)$('#'+k).value=s[k];});
+}catch(e){}
+render();
+</script>
+</body>
+</html>

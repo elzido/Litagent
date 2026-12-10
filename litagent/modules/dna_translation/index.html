@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трансляция ДНК → белок — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+.protein{font-family:var(--mono);font-size:13.5px;letter-spacing:1px;word-break:break-all;
+  background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;margin-top:6px}
+.stop{color:var(--bad);font-weight:700}
+.framehead{display:flex;align-items:center;gap:8px}
+.framehead .spacer{flex:1}
+label.chk{display:flex;align-items:center;gap:7px;font-size:13px;margin:12px 0 0;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Трансляция ДНК → белок</h1>
+  <span class="sub">6 рамок · стандартный код · всё локально</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+</header>
+<main>
+  <div class="left">
+    <label class="f">Последовательность ДНК (можно FASTA)</label>
+    <textarea id="seq" placeholder=">seq1&#10;ATGGCCTAA"></textarea>
+    <label class="chk"><input type="checkbox" id="fromatg"> Начинать от первого ATG в рамке</label>
+    <p class="hint">FASTA-заголовки отбрасываются, пробелы и переносы убираются, регистр нормализуется; РНК-символ U заменяется на T. Рамки +1/+2/+3 — прямая цепь со сдвигами 0/1/2; −1/−2/−3 — обратный комплемент. Неполный конечный кодон отбрасывается.</p>
+    <div class="formula">Стандартная генетическая таблица: 64 кодона
+Стоп-кодоны: TAA, TAG, TGA → «*»
+Старт: ATG → M</div>
+    <p class="hint">Ничего не отправляется на сервер — все вычисления в браузере.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Вставьте последовательность ДНК слева — белки по шести рамкам появятся здесь.</div></div>
+</main>
+<script>
+'use strict';
+/* ---- чистые функции ---- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+const CODON_TABLE=(function(){
+  const s='TTT F TTC F TTA L TTG L TCT S TCC S TCA S TCG S TAT Y TAC Y TAA * TAG * TGT C TGC C TGA * TGG W '+
+    'CTT L CTC L CTA L CTG L CCT P CCC P CCA P CCG P CAT H CAC H CAA Q CAG Q CGT R CGC R CGA R CGG R '+
+    'ATT I ATC I ATA I ATG M ACT T ACC T ACA T ACG T AAT N AAC N AAA K AAG K AGT S AGC S AGA R AGG R '+
+    'GTT V GTC V GTA V GTG V GCT A GCC A GCA A GCG A GAT D GAC D GAA E GAG E GGT G GGC G GGA G GGG G';
+  const t={},p=s.split(' ');
+  for(let i=0;i<p.length;i+=2)t[p[i]]=p[i+1];
+  return t;
+})();
+function cleanDNA(text){
+  const raw=String(text).split(/\r?\n/).filter(l=>!l.trim().startsWith('>')).join('').replace(/\s+/g,'').toUpperCase();
+  const hadU=raw.includes('U');
+  const seq=raw.replace(/U/g,'T');
+  const bad=[];
+  for(const ch of seq)if(!'ACGT'.includes(ch)&&!bad.includes(ch))bad.push(ch);
+  return{seq,hadU,bad};
+}
+function rcDNA(seq){
+  const m={A:'T',T:'A',G:'C',C:'G'};
+  let r='';
+  for(let i=seq.length-1;i>=0;i--)r+=m[seq[i]]||'N';
+  return r;
+}
+function translate(seq,frame,fromATG){
+  const s=frame<=3?seq:rcDNA(seq);
+  const off=(frame-1)%3;
+  let start=off;
+  if(fromATG){
+    start=-1;
+    for(let i=off;i+3<=s.length;i+=3){if(s.substr(i,3)==='ATG'){start=i;break;}}
+    if(start<0)return{prot:'',started:false};
+  }
+  let prot='';
+  for(let i=start;i+3<=s.length;i+=3)prot+=CODON_TABLE[s.substr(i,3)]||'X';
+  return{prot,started:true};
+}
+function allFrames(seq,fromATG){return[1,2,3,4,5,6].map(f=>Object.assign({frame:f},translate(seq,f,fromATG)));}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const LS='litagent_module_dna_translation';
+const FRAME_LABELS={1:'+1 · прямая, сдвиг 0',2:'+2 · прямая, сдвиг 1',3:'+3 · прямая, сдвиг 2',
+  4:'−1 · обратный комплемент, сдвиг 0',5:'−2 · обратный комплемент, сдвиг 1',6:'−3 · обратный комплемент, сдвиг 2'};
+let last=null;
+function render(){
+  save();
+  const box=$('#out');
+  const c=cleanDNA($('#seq').value);
+  if(!c.seq){box.innerHTML='<div class="empty">Вставьте последовательность ДНК слева — белки по шести рамкам появятся здесь.</div>';last=null;return;}
+  const fromATG=$('#fromatg').checked;
+  const frames=allFrames(c.seq,fromATG);
+  last={seq:c.seq,frames};
+  const warns=[];
+  if(c.hadU)warns.push('Обнаружен U (РНК) — заменён на T для трансляции.');
+  if(c.bad.length)warns.push('Неизвестные символы: '+c.bad.join(', ')+' — соответствующие кодоны дают «X».');
+  const rc=rcDNA(c.seq);
+  const cards=frames.map(f=>{
+    const stops=(f.prot.match(/\*/g)||[]).length;
+    const body=f.started
+      ?`<div class="protein">${f.prot.split('').map(ch=>ch==='*'?'<span class="stop">*</span>':esc(ch)).join('')}</div>
+        <p class="hint">Аминокислот: ${f.prot.length} · стоп-кодонов: ${stops}</p>`
+      :'<div class="note warn">Старт-кодон ATG в этой рамке не найден.</div>';
+    return `<div class="card"><div class="framehead"><h3 style="margin:0">Рамка ${esc(FRAME_LABELS[f.frame])}</h3><span class="spacer"></span><button class="sm" data-frame="${f.frame}">Копировать</button></div>${body}</div>`;
+  }).join('');
+  box.innerHTML=`<div class="card"><h3>Последовательность</h3>
+    <div class="big">
+      <div class="res"><b>${c.seq.length}</b><span>длина, нт</span></div>
+      <div class="res"><b>${Math.floor(c.seq.length/3)}</b><span>полных кодонов в рамке</span></div>
+    </div>
+    ${warns.map(w=>'<div class="note warn">'+esc(w)+'</div>').join('')}
+    <div class="formula">Обратный комплемент: ${esc(rc)}</div>
+  </div>${cards}`;
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify({seq:$('#seq').value,fromatg:$('#fromatg').checked}));}catch(e){}}
+function copyText(text,btn){
+  const done=()=>{const t=btn.textContent;btn.textContent='Скопировано ✓';setTimeout(()=>{btn.textContent=t;},1200);};
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(e){}ta.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fallback);
+  else fallback();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-frame]');
+  if(!b||!last)return;
+  const f=last.frames[parseInt(b.dataset.frame,10)-1];
+  copyText(f?f.prot:'',b);
+});
+$('#example').onclick=()=>{
+  $('#seq').value='>пример\nATGGCCTAAATGAAATTTGGCTAA';
+  $('#fromatg').checked=false;
+  render();
+};
+$('#clear').onclick=()=>{$('#seq').value='';$('#fromatg').checked=false;render();};
+let timer=null;
+$('#seq').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);});
+$('#fromatg').addEventListener('change',render);
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    if(s.seq!=null)$('#seq').value=s.seq;
+    if(s.fromatg!=null)$('#fromatg').checked=s.fromatg;
+  }
+}catch(e){}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Z-оценка и перцентили — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Z-оценка и перцентили</h1>
+  <span class="sub">стандартизация · нормальное распределение</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="export">Скачать CSV</button>
+</header>
+<main>
+  <div class="left">
+    <div class="tabs">
+      <button id="tab_x" class="on">x → z</button>
+      <button id="tab_pct">Перцентиль → x</button>
+      <button id="tab_raw">Сырые данные</button>
+    </div>
+    <div id="single">
+      <div id="x_wrap">
+        <label class="f">Значение x</label>
+        <input type="number" id="x" step="any" placeholder="например: 85">
+      </div>
+      <div id="pct_wrap" style="display:none">
+        <label class="f">Перцентиль (0–100)</label>
+        <input type="number" id="pct" step="any" min="0" max="100" placeholder="например: 15.87">
+      </div>
+      <div class="row2">
+        <div><label class="f">Среднее μ</label><input type="number" id="mu" step="any" placeholder="100"></div>
+        <div><label class="f">SD σ (&gt; 0)</label><input type="number" id="sigma" step="any" min="0" placeholder="15"></div>
+      </div>
+      <p class="hint">μ и σ — параметры распределения (например, IQ: μ = 100, σ = 15). Перцентиль — доля значений ниже x, в процентах.</p>
+    </div>
+    <div id="raw" style="display:none">
+      <label class="f">Данные: числа через пробел, запятую или с новой строки</label>
+      <textarea id="data" placeholder="2 4 4 4 5 5 7 9"></textarea>
+      <p class="hint">z-оценки считаются по выборочным среднему и SD (n−1): z_i = (x_i − mean)/SD. Перцентиль — нормальный приближённый.</p>
+    </div>
+    <p class="hint">Ничего не отправляется на сервер.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Заполните поля слева — z-оценка или таблица появятся здесь.</div></div>
+</main>
+<script>
+'use strict';
+/* ---- канонические статистические функции ---- */
+function pnorm(z){const t=1/(1+0.2316419*Math.abs(z));
+  const d=0.3989422804014327*Math.exp(-z*z/2);
+  const p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return z>0?1-p:p;}                                        // Φ(z), точность ~1e-7
+function qnorm(p){const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425;let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5;r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+
+/* ---- разбор данных и z-оценки ---- */
+function parseNumbers(text){
+  const out=[];
+  String(text).replace(/[−–—]/g,'-').split(/[\s;]+/).forEach(tok=>{
+    if(!tok)return;
+    if(/^-?\d+(,\d+){2,}$/.test(tok)){tok.split(',').forEach(p=>{const v=Number(p);if(isFinite(v))out.push(v);});return;}
+    const v=Number(tok.replace(',','.'));
+    if(isFinite(v))out.push(v);
+  });
+  return out;
+}
+function groupStats(xs){
+  const n=xs.length;
+  if(n<1)return null;
+  const mean=xs.reduce((a,b)=>a+b,0)/n;
+  let ss=0;for(const x of xs)ss+=(x-mean)*(x-mean);
+  const v=n>1?ss/(n-1):0;
+  return{n,mean,sd:Math.sqrt(v),var:v};
+}
+function zFromX(x,mu,sigma){
+  if(!(isFinite(x)&&isFinite(mu)&&isFinite(sigma)&&sigma>0))return{err:'Укажите x, μ и σ (σ должно быть больше нуля).'};
+  const z=(x-mu)/sigma;
+  return{z,pct:pnorm(z)*100};
+}
+function xFromPct(pct,mu,sigma){
+  if(!(isFinite(pct)&&pct>0&&pct<100))return{err:'Перцентиль должен лежать строго между 0 и 100.'};
+  if(!(isFinite(mu)&&isFinite(sigma)&&sigma>0))return{err:'Укажите μ и σ (σ должно быть больше нуля).'};
+  const z=qnorm(pct/100);
+  return{z,x:mu+z*sigma};
+}
+function zTable(xs){
+  const st=groupStats(xs);
+  if(!st||st.n<2)return{err:'Нужно минимум два числа.'};
+  if(!(st.sd>0))return{err:'Выборочный SD равен нулю: z-оценки не определены.'};
+  const rows=xs.map(x=>{const z=(x-st.mean)/st.sd;return{x,z,pct:pnorm(z)*100};});
+  return{n:st.n,mean:st.mean,sd:st.sd,rows};
+}
+
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_z_score';
+let mode='x';
+function fmt(x){return x==null||!isFinite(x)?'—':x.toFixed(4);}
+function num(id){const v=$('#'+id).value.trim();return v===''?null:Number(v.replace(',','.'));}
+function readInput(){
+  if(mode==='raw'){
+    if(!$('#data').value.trim())return null;
+    return zTable(parseNumbers($('#data').value));
+  }
+  if(mode==='x'){
+    if(['x','mu','sigma'].every(id=>$('#'+id).value.trim()===''))return null;
+    return zFromX(num('x'),num('mu'),num('sigma'));
+  }
+  if(['pct','mu','sigma'].every(id=>$('#'+id).value.trim()===''))return null;
+  return xFromPct(num('pct'),num('mu'),num('sigma'));
+}
+function render(){
+  const box=$('#out'),r=readInput();
+  if(!r){box.innerHTML='<div class="empty">Заполните поля слева — z-оценка или таблица появятся здесь.</div>';save();return;}
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';save();return;}
+  if(mode==='raw'){
+    const trs=r.rows.map((row,i)=>'<tr><td class="num">'+(i+1)+'</td><td class="num">'+esc(fmt(row.x))+'</td><td class="num">'+esc(fmt(row.z))+'</td><td class="num">'+esc(fmt(row.pct))+'%</td></tr>').join('');
+    box.innerHTML=`<div class="card"><h3>Z-оценки данных · n = ${r.n}</h3>
+      <div class="big">
+        <div class="res"><b>${fmt(r.mean)}</b><span>выборочное среднее</span></div>
+        <div class="res"><b>${fmt(r.sd)}</b><span>выборочный SD (n−1)</span></div>
+      </div>
+      <table style="margin-top:12px"><tr><th>#</th><th>x</th><th>z</th><th>перцентиль</th></tr>${trs}</table>
+      <div class="formula">z_i = (x_i − mean)/SD,  SD — выборочный (n−1)
+перцентиль ≈ Φ(z)·100  (нормальное приближение)</div>
+      <div class="note">Перцентили по z-оценке предполагают нормальность данных; для скошенных распределений используйте эмпирические перцентили.</div>
+    </div>`;
+  }else if(mode==='x'){
+    box.innerHTML=`<div class="card"><h3>Стандартизация x</h3>
+      <div class="big">
+        <div class="res"><b>${fmt(r.z)}</b><span>z-оценка</span></div>
+        <div class="res"><b>${fmt(r.pct)}%</b><span>перцентиль</span></div>
+      </div>
+      <div class="formula">z = (x − μ)/σ
+перцентиль = Φ(z)·100</div>
+      <div class="note">z показывает, на сколько SD значение отклоняется от среднего: |z| ≤ 1 — около 68% значений, |z| ≤ 2 — около 95%, |z| ≤ 3 — около 99.7% (правило трёх сигм).</div>
+    </div>`;
+  }else{
+    box.innerHTML=`<div class="card"><h3>Значение по перцентилю</h3>
+      <div class="big">
+        <div class="res"><b>${fmt(r.x)}</b><span>x</span></div>
+        <div class="res"><b>${fmt(r.z)}</b><span>z-оценка</span></div>
+      </div>
+      <div class="formula">x = μ + Φ⁻¹(p/100)·σ</div>
+      <div class="note">Φ⁻¹ — квантиль стандартного нормального распределения. Например, 95-й перцентиль соответствует z ≈ 1.645.</div>
+    </div>`;
+  }
+  save();
+}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify({mode,x:$('#x').value,pct:$('#pct').value,mu:$('#mu').value,sigma:$('#sigma').value,data:$('#data').value}));}catch(e){}
+}
+function setMode(m){
+  mode=m;
+  $('#tab_x').classList.toggle('on',m==='x');
+  $('#tab_pct').classList.toggle('on',m==='pct');
+  $('#tab_raw').classList.toggle('on',m==='raw');
+  $('#single').style.display=m==='raw'?'none':'';
+  $('#raw').style.display=m==='raw'?'':'none';
+  $('#x_wrap').style.display=m==='x'?'':'none';
+  $('#pct_wrap').style.display=m==='pct'?'':'none';
+  render();
+}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+$('#export').onclick=()=>{
+  const r=readInput();
+  if(!r||r.err)return alert('Заполните корректные данные для расчёта.');
+  let rows;
+  if(mode==='raw')rows=[['i','x','z','percentile'],...r.rows.map((row,i)=>[i+1,fmt(row.x),fmt(row.z),fmt(row.pct)])];
+  else if(mode==='x')rows=[['metric','value'],['z',fmt(r.z)],['percentile',fmt(r.pct)]];
+  else rows=[['metric','value'],['x',fmt(r.x)],['z',fmt(r.z)]];
+  download('z-score.csv',rows.map(row=>row.map(csvEscape).join(',')).join('\n'));
+};
+$('#example').onclick=()=>{
+  setMode('x');
+  $('#x').value=85;$('#mu').value=100;$('#sigma').value=15;
+  render();
+};
+$('#clear').onclick=()=>{
+  ['x','pct','mu','sigma'].forEach(id=>$('#'+id).value='');
+  $('#data').value='';
+  render();
+};
+$('#tab_x').onclick=()=>setMode('x');
+$('#tab_pct').onclick=()=>setMode('pct');
+$('#tab_raw').onclick=()=>setMode('raw');
+let timer=null;
+document.querySelectorAll('.left input,.left textarea').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    ['x','pct','mu','sigma','data'].forEach(id=>{if(s[id]!=null)$('#'+id).value=s[id];});
+    setMode(s.mode==='pct'?'pct':(s.mode==='raw'?'raw':'x'));
+  }
+}catch(e){}
+</script>
+</body>
+</html>

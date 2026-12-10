@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Температура отжига праймеров (Tm) — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+main{flex:1;display:flex;min-height:0}
+.left{width:420px;min-width:340px;overflow-y:auto;padding:16px 18px;border-right:1px solid var(--line);background:var(--panel)}
+.right{flex:1;overflow-y:auto;padding:16px 20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;font-size:13px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:600}
+label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input[type=text],input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:13.5px;padding:8px 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+textarea{width:100%;height:220px;resize:vertical;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:10px}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.big{display:flex;gap:12px;flex-wrap:wrap}
+.res{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:12px 18px;min-width:170px}
+.res b{display:block;font-size:22px;font-family:var(--mono);color:var(--accent2)}
+.res span{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.note{border-left:3px solid var(--info);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.note.warn{border-color:var(--warn);color:#ecc98a}
+.note.bad{border-color:var(--bad);color:#eba3a3}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-family:var(--mono)}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){main{flex-direction:column}.left{width:auto;border-right:none;border-bottom:1px solid var(--line)}}
+#seq{height:110px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>Температура отжига праймеров (Tm)</h1>
+  <span class="sub">Уоллес · SantaLucia 1998 · всё локально</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="copy">Копировать результат</button>
+</header>
+<main>
+  <div class="left">
+    <label class="f">Последовательность праймера (5′→3′, ДНК)</label>
+    <textarea id="seq" placeholder="GTAAAACGACGGCCAGT"></textarea>
+    <div class="row2">
+      <div><label class="f">Концентрация праймера, µM</label><input type="number" id="ct" step="any" min="0" value="0.25"></div>
+      <div><label class="f">Na+, мМ</label><input type="number" id="na" step="any" min="0" value="50"></div>
+    </div>
+    <p class="hint">FASTA-заголовки отбрасываются, пробелы и переносы убираются, регистр нормализуется. Допустимы только A, C, G, T. Уоллес применим к праймерам ≤13 нт; nearest-neighbor — от 2 нт.</p>
+    <div class="formula">Уоллес (≤13 нт): Tm = 2·(A+T) + 4·(G+C)
+SantaLucia 1998: Tm = ΔH·1000 / (ΔS + R·ln(Ct/4)) − 273.15
+R = 1.987 кал/(моль·К), Ct — моль/л
+Солевая поправка: ΔS += 0.368·(N−1)·ln([Na+], моль/л)
+Инициация: терминальный G·C ΔH=0.1, ΔS=−2.8; A·T ΔH=2.3, ΔS=4.1</div>
+    <p class="hint">Ничего не отправляется на сервер — все вычисления в браузере.</p>
+  </div>
+  <div class="right" id="out"><div class="empty">Введите праймер и условия слева — Tm, ΔH и ΔS появятся здесь.</div></div>
+</main>
+<script>
+'use strict';
+/* ---- чистые функции ---- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function cleanSeq(text){
+  return String(text).split(/\r?\n/).filter(l=>!l.trim().startsWith('>')).join('').replace(/\s+/g,'').toUpperCase();
+}
+function rcDNA(seq){
+  const m={A:'T',T:'A',G:'C',C:'G'};
+  let r='';
+  for(let i=seq.length-1;i>=0;i--)r+=m[seq[i]]||'N';
+  return r;
+}
+function isSelfComplementary(seq){return seq.length>0&&rcDNA(seq)===seq;}
+function wallace(seq){
+  if(seq.length<1||seq.length>13)return null;
+  let at=0,gc=0;
+  for(const ch of seq){
+    if(ch==='A'||ch==='T')at++;
+    else if(ch==='G'||ch==='C')gc++;
+    else return null;
+  }
+  return 2*at+4*gc;
+}
+/* SantaLucia 1998: ΔH ккал/моль, ΔS кал/(моль·К); параметр покрывает динуклеотид и его реверс */
+const NN={
+  AA:[-7.9,-22.2],TT:[-7.9,-22.2],
+  AT:[-7.2,-20.4],TA:[-7.2,-21.3],
+  CA:[-8.5,-22.7],AC:[-8.5,-22.7],
+  GT:[-8.4,-22.4],TG:[-8.4,-22.4],
+  CT:[-7.8,-21.0],TC:[-7.8,-21.0],
+  GA:[-8.2,-22.2],AG:[-8.2,-22.2],
+  CG:[-10.6,-27.2],GC:[-9.8,-24.4],
+  GG:[-8.0,-19.9],CC:[-8.0,-19.9]
+};
+function nnSum(seq){
+  let dH=0,dS=0;
+  for(let i=0;i+1<seq.length;i++){
+    const p=NN[seq.substr(i,2)];
+    if(!p)return null;
+    dH+=p[0];dS+=p[1];
+  }
+  [seq[0],seq[seq.length-1]].forEach(ch=>{
+    if(ch==='G'||ch==='C'){dH+=0.1;dS+=-2.8;}
+    else{dH+=2.3;dS+=4.1;}
+  });
+  return{dH,dS};
+}
+function tmCalc(seq,ctUM,naMM){
+  if(!seq)return{err:'Введите последовательность праймера.'};
+  if(!/^[ACGT]+$/.test(seq))return{err:'Последовательность должна содержать только A, C, G, T.'};
+  if(seq.length<2)return{err:'Для nearest-neighbor нужны минимум 2 нуклеотида.'};
+  if(!(ctUM>0))return{err:'Концентрация праймера должна быть больше 0.'};
+  if(!(naMM>0))return{err:'Концентрация Na+ должна быть больше 0 (солевая поправка требует ln([Na+])).'};
+  const nn=nnSum(seq);
+  if(!nn)return{err:'Не удалось разобрать динуклеотиды последовательности.'};
+  const N=seq.length,R=1.987,ct=ctUM*1e-6;
+  const dSsalt=nn.dS+0.368*(N-1)*Math.log(naMM/1000);
+  const tm=nn.dH*1000/(dSsalt+R*Math.log(ct/4))-273.15;
+  const selfComp=isSelfComplementary(seq);
+  const tmSelf=selfComp?nn.dH*1000/(dSsalt+R*Math.log(ct))-273.15:null;
+  const gc=(seq.match(/[GC]/g)||[]).length;
+  return{dH:nn.dH,dS:nn.dS,dSsalt,tm,tmSelf,selfComp,len:N,gcPct:gc/N*100,wallace:wallace(seq)};
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const LS='litagent_module_primer_tm';
+let last=null;
+function fmt(x,d){return x==null||!isFinite(x)?'—':x.toFixed(d==null?2:d);}
+function render(){
+  save();
+  const box=$('#out');
+  const seq=cleanSeq($('#seq').value);
+  if(!seq){box.innerHTML='<div class="empty">Введите праймер и условия слева — Tm, ΔH и ΔS появятся здесь.</div>';last=null;return;}
+  const ct=parseFloat($('#ct').value),na=parseFloat($('#na').value);
+  const r=tmCalc(seq,ct,na);
+  last={seq,r:('err' in r)?null:r};
+  if(r.err){box.innerHTML='<div class="card"><div class="note bad">'+esc(r.err)+'</div></div>';return;}
+  const warns=[];
+  if(r.tm<0||r.tm>100)warns.push('Расчётная Tm вне типичного диапазона 0–100 °C — проверьте длину праймера и концентрации.');
+  if(r.len>13)warns.push('Праймер длиннее 13 нт — правило Уоллеса не применяется.');
+  const selfNote=r.selfComp
+    ?'<div class="note warn">Праймер самокомплементарен (обратный комплемент совпадает с последовательностью). Для самокомплементарных Ct не делится на 4: Tm = '+fmt(r.tmSelf)+' °C.</div>'
+    :'';
+  box.innerHTML=`<div class="card"><h3>Результат · ${esc(seq.length<=40?seq:seq.slice(0,40)+'…')}</h3>
+    <div class="big">
+      <div class="res"><b>${fmt(r.tm)} °C</b><span>Tm · SantaLucia 1998 (Ct/4)</span></div>
+      <div class="res"><b>${r.wallace==null?'—':fmt(r.wallace,0)+' °C'}</b><span>Tm · Уоллес (только ≤13 нт)</span></div>
+      ${r.selfComp?'<div class="res"><b>'+fmt(r.tmSelf)+' °C</b><span>Tm · самокомп. (Ct без /4)</span></div>':''}
+    </div>
+    <div class="big" style="margin-top:12px">
+      <div class="res"><b>${fmt(r.dH,1)}</b><span>ΔH, ккал/моль</span></div>
+      <div class="res"><b>${fmt(r.dS,1)}</b><span>ΔS до соли, кал/(моль·К)</span></div>
+      <div class="res"><b>${fmt(r.dSsalt,3)}</b><span>ΔS после соли, кал/(моль·К)</span></div>
+      <div class="res"><b>${fmt(r.gcPct,1)}%</b><span>GC-состав</span></div>
+      <div class="res"><b>${r.len}</b><span>длина, нт</span></div>
+    </div>
+    ${selfNote}
+    ${warns.map(w=>'<div class="note warn">'+esc(w)+'</div>').join('')}
+    <div class="formula">ΔH = Σ(динуклеотиды) + инициация по концам
+ΔS(соль) = ΔS + 0.368·(N−1)·ln(${fmt(na/1000,4)}) = ${fmt(r.dSsalt,3)}
+Tm = ${fmt(r.dH,1)}·1000 / (${fmt(r.dSsalt,3)} + 1.987·ln(${fmt(ct*1e-6,9)}/4)) − 273.15 = ${fmt(r.tm)} °C</div>
+    <div class="note">SantaLucia J., PNAS 1998;95:1460–1465. Для длинных праймеров и буферов с Mg²⁺/dNTP точность ограничена: солевая поправка учитывает только Na+.</div>
+  </div>`;
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify({seq:$('#seq').value,ct:$('#ct').value,na:$('#na').value}));}catch(e){}}
+function copyText(text,btn){
+  const done=()=>{const t=btn.textContent;btn.textContent='Скопировано ✓';setTimeout(()=>{btn.textContent=t;},1200);};
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(e){}ta.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fallback);
+  else fallback();
+}
+$('#copy').onclick=()=>{
+  if(!last||!last.r)return alert('Сначала введите корректные данные праймера.');
+  const r=last.r;
+  const lines=['Праймер: '+last.seq+' (длина '+r.len+' нт, GC '+fmt(r.gcPct,1)+'%)',
+    'Tm SantaLucia 1998 (Ct/4): '+fmt(r.tm)+' °C',
+    'Tm Уоллес: '+(r.wallace==null?'не применимо (>13 нт)':fmt(r.wallace,0)+' °C'),
+    'ΔH: '+fmt(r.dH,1)+' ккал/моль; ΔS: '+fmt(r.dS,1)+' кал/(моль·К); ΔS после соли: '+fmt(r.dSsalt,3)];
+  if(r.selfComp)lines.push('Самокомплементарный: Tm (Ct без /4) = '+fmt(r.tmSelf)+' °C');
+  copyText(lines.join('\n'),$('#copy'));
+};
+$('#example').onclick=()=>{
+  $('#seq').value='GTAAAACGACGGC';
+  $('#ct').value=0.25;$('#na').value=50;
+  render();
+};
+$('#clear').onclick=()=>{$('#seq').value='';$('#ct').value=0.25;$('#na').value=50;render();};
+let timer=null;
+document.querySelectorAll('#seq,#ct,#na').forEach(el=>
+  el.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300);}));
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){
+    if(s.seq!=null)$('#seq').value=s.seq;
+    if(s.ct!=null)$('#ct').value=s.ct;
+    if(s.na!=null)$('#na').value=s.na;
+  }
+}catch(e){}
+render();
+</script>
+</body>
+</html>

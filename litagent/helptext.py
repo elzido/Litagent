@@ -121,17 +121,26 @@ python -m litagent download --run ID [--select 1,3,5-8 | --all] [--oa-only] [--p
 В веб-интерфейсе: Запуски → откройте запуск → «Найденные статьи» → чекбоксы → «Скачать выбранные» (фоновая задача, лог вживую).
 Правила вежливости и легальности те же, что при обычном поиске (policies.json)."""),
     "modules": ("модули-инструменты в веб-интерфейсе", """\
-Раздел «Модули» в python -m litagent web — каталог бесплатных браузерных инструментов для систематических обзоров
+Раздел «Модули» в python -m litagent web — каталог из 76 бесплатных браузерных инструментов для систематических обзоров
 (по образцу researchgold.org): карточки по категориям, поиск, страница каждого инструмента на /modules/<id>.
-Встроенные модули:
+Ключевые модули:
+  screening_tool       скрининг title/abstract: импорт RIS/.nbib/CSV, дедупликация, ранжирование, клавиши i/m/e, счётчики PRISMA
   prisma_flow          генератор блок-схемы PRISMA 2020 (детализация по базам, причины исключений → SVG/PNG)
   picos_builder        конструктор критериев PICOS (вопрос обзора, включение/исключение)
   search_builder       булев конструктор запросов: OR внутри блоков синонимов, AND между блоками; строки для PubMed и др.
+  search_translator    перевод запроса PubMed → Embase / Cochrane / Web of Science / Scopus
   prisma_scr_checklist интерактивный чеклист PRISMA-ScR для scoping-обзоров (20+2 пункта)
   reference_dedup      дедупликация ссылок из RIS/BibTeX/списка: DOI и нормализованные заголовки, экспорт очищенного списка
   effect_convert       медиана/IQR/диапазон → среднее и SD по Hozo 2005, Luo 2018, Wan 2014 (одна группа или пакетно)
   forest_plot          форест-плот: FE / RE (DL, REML), I², Q-тест, подгруппы, предсказательный интервал → SVG/PNG
   nos_scale            шкала Newcastle–Ottawa: когортные и случай-контроль, до 9 звёзд, таблица для статьи
+Качество и риск смещений: rob2, robins_i, robins_e, quadas_2, amstar_2, grade_evidence, jbi_appraisal, quips.
+Статистика и мета-анализ (50): t-тест, Манна–Уитни, χ², Фишер, МакНемар, ANOVA, Краскела–Уоллиса, подбор теста;
+корреляции, регрессия, α Кронбаха, κ Коэна, ICC; OR/RR/NNT, диагностическая точность, номограмма Фагана, Мантеля–Хензеля;
+мощность, размер выборки, ДИ, p-значения, FDR, байес-фактор; мета-анализ долей, leave-one-out, воронка+Эггер, SROC, p-curve;
+графики: вулкан, тепловая карта, Венн, пузырьки, dot plot, L'Abbé, Каплан–Майер.
+Протоколы: prospero_formatter, extraction_template, synthesis_matrix, inclusion_exclusion.
+Прочее: citation_generator (ГОСТ/APA/Vancouver/BibTeX), биоинформатика (reverse_complement, gc_content, dna_translation, primer_tm, rna_seq_normalization).
 Всё считается в браузере, ничего не отправляется на сервер. Свой модуль — папка litagent/modules/<id>/
 с manifest.json (id, title, description, category, features, icon) и index.html; появится в каталоге сам.
 Категории: prisma | search | quality | meta | protocol | other. API: GET /api/modules (каталог), /modules/<id> (страница)."""),

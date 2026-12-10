@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUADAS-2 — litagent</title>
+<style>
+:root{
+  --bg:#12151b; --panel:#191e26; --panel2:#202733; --line:#2b3341; --line2:#384254;
+  --text:#dce3ec; --muted:#8b96a8; --accent:#e0a437; --accent2:#f0bc5e; --ok:#59c26e; --bad:#e25b5b; --warn:#d5a03f; --info:#5b9bd5;
+  --mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;
+  font:14px/1.5 "Segoe UI",system-ui,-apple-system,"Ubuntu Sans",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:650}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.back{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:5px 11px}
+a.back:hover{color:var(--text);border-color:var(--line2)}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:7px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1508;font-weight:650}
+button.primary:hover{background:var(--accent2)}
+button.sm{padding:4px 10px;font-size:12.5px}
+button.danger{color:var(--bad)}
+main{max-width:1060px;margin:0 auto;padding:18px 20px}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 17px;margin-bottom:16px;font-size:13px}
+.band{display:inline-block;border-radius:14px;padding:2px 12px;font-size:12px;margin-right:7px;border:1px solid}
+.band.low{color:#a9dfb4;border-color:var(--ok)}
+.band.high{color:#eba3a3;border-color:var(--bad)}
+.band.unc{color:var(--muted);border-color:var(--line2)}
+.study{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.study-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.study-head input{flex:1;min-width:180px;background:transparent;border:none;border-bottom:1px dashed var(--line2);
+  color:var(--text);font:inherit;font-weight:600;font-size:14.5px;padding:3px 2px}
+.study-head input:focus{outline:none;border-color:var(--accent)}
+.dom{padding:10px 16px;border-bottom:1px solid var(--line)}
+.dom:last-child{border-bottom:none}
+.dom h4{margin:0 0 8px;font-size:13px;color:var(--accent2)}
+.item{margin:0 0 8px}
+.item .q{font-size:13px;margin-bottom:3px}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;padding:2px 8px;border-radius:6px;border:1px solid transparent}
+.opt:hover{background:var(--panel2)}
+.opt.checked{color:var(--text);border-color:var(--line2);background:var(--panel2)}
+select{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:inherit;font-size:13px;padding:6px 10px}
+select:focus{outline:none;border-color:var(--accent)}
+.jrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.jrow label{font-size:12.5px;color:var(--muted)}
+.appbox{margin-top:10px;padding:9px 12px;background:var(--panel2);border-radius:8px}
+.appbox .t{font-size:12px;color:var(--accent2);font-weight:600;margin-bottom:4px}
+.appbox ul{margin:0 0 6px;padding-left:18px;font-size:12.5px;color:var(--muted)}
+.note-in{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--text);
+  font:inherit;font-size:12.5px;padding:7px 10px;margin-top:8px}
+.note-in:focus{outline:none;border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.hint{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:var(--panel2);
+  border-radius:8px;padding:9px 12px;margin-top:10px;white-space:pre-wrap}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.empty{color:var(--muted);padding:26px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/#modules" target="_top">← Каталог модулей</a>
+  <h1>QUADAS-2 (диагностическая точность)</h1>
+  <span class="sub">риск смещений и применимость исследований диагностической точности</span>
+  <span class="spacer"></span>
+  <button class="sm" id="example">Пример</button>
+  <button class="sm" id="clear">Очистить</button>
+  <button class="primary sm" id="exp_csv">Скачать CSV</button>
+</header>
+<main>
+  <div class="intro">
+    Добавьте исследования и ответьте на сигнальные вопросы каждого домена (Да / Нет / Неясно).
+    Риск смещения по домену вычисляется автоматически; при необходимости переопределите его селектором и обоснуйте в примечании.
+    Для первых трёх доменов отдельно оцените применимость (озабоченность соответствием цели обзора).
+    <div class="formula">РИСК по домену: все «Да» → Низкий · любое «Нет» → Высокий · иначе → Неясно.
+Общего балла QUADAS-2 не имеет — итог показывается как профиль по доменам.</div>
+    <p class="hint">Ссылка: Whiting PF et al. QUADAS-2: a revised tool for the quality assessment of diagnostic accuracy studies. Ann Intern Med 2011;155:529–536. Сигнальные вопросы адаптируйте под цель обзора заранее, в протоколе.</p>
+  </div>
+  <div class="toolbar"><button id="add" class="primary sm">+ Добавить исследование</button></div>
+  <div id="studies"></div>
+  <div class="card" id="summary" style="display:none"><h3>Сводная таблица</h3><div id="sumtable"></div>
+    <p class="hint">Р — риск смещения, П — применимость (озабоченность). Экспорт CSV включает ответы на все сигнальные вопросы.</p></div>
+</main>
+<script>
+'use strict';
+/* ---- данные инструмента и чистые функции ---- */
+const ANS=['Да','Нет','Неясно'];
+const RISKS=['Низкий','Высокий','Неясно'];
+const RCLS=['low','high','unc'];
+const APPS=['Низкая','Высокая','Неясная'];
+const ACLS=['low','high','unc'];
+const DOMAINS=[
+ {id:'d1',title:'Отбор пациентов',app:true,qs:[
+  {id:'d1q1',q:'Был ли включён последовательный или случайный образец пациентов?'},
+  {id:'d1q2',q:'Избегался ли дизайн случай-контроль?'},
+  {id:'d1q3',q:'Избегались ли неуместные исключения?'}],
+  appQs:['Соответствует ли популяция и условия отбора пациентов цели обзора?']},
+ {id:'d2',title:'Индексный тест',app:true,qs:[
+  {id:'d2q1',q:'Интерпретировался ли индексный тест без знания результатов референсного стандарта?'},
+  {id:'d2q2',q:'Был ли порог определен заранее?'}],
+  appQs:['Соответствуют ли проведение и интерпретация индексного теста цели обзора?']},
+ {id:'d3',title:'Референсный стандарт',app:true,qs:[
+  {id:'d3q1',q:'Правильно ли референсный стандарт классифицирует целевое состояние?'},
+  {id:'d3q2',q:'Интерпретировался ли референсный стандарт без знания результатов индексного теста?'}],
+  appQs:['Соответствует ли референсный стандарт целевому состоянию цели обзора?']},
+ {id:'d4',title:'Поток и сроки',app:false,qs:[
+  {id:'d4q1',q:'Был ли адекватный интервал между тестами?'},
+  {id:'d4q2',q:'Все ли пациенты получили один и тот же референсный стандарт?'},
+  {id:'d4q3',q:'Все ли пациенты включены в анализ?'}],
+  appQs:[]}
+];
+function autoRisk(answers){
+  // answers: массив индексов ANS (0=Да,1=Нет,2=Неясно) или null; null трактуется как «Неясно»
+  const a=(answers||[]).filter(x=>x!=null);
+  if(!a.length)return null;
+  if(a.some(x=>x===1))return 1;
+  if(a.length===(answers||[]).length&&a.every(x=>x===0))return 0;
+  return 2;
+}
+function profile(risks){
+  // risks: массив индексов RISKS или null по доменам; QUADAS-2 не даёт общего балла — только профиль
+  let low=0,high=0,unc=0,un=0;
+  (risks||[]).forEach(r=>{
+    if(r==null){un++;return;}
+    if(r===0)low++;else if(r===1)high++;else unc++;
+  });
+  const label=(low+high+unc)?('Низкий: '+low+' · Высокий: '+high+' · Неясно: '+unc+(un?' · не оценено: '+un:'')):'—';
+  return{low,high,unc,un,label};
+}
+/* ==== UI ==== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const LS='litagent_module_quadas_2';
+let studies=[],seq=0;
+function newStudy(name){return{uid:++seq,name:name||'',answers:{},override:{},app:{},note:''};}
+function riskOf(st,d){
+  if(st.override[d.id]!=null)return{r:st.override[d.id],manual:true};
+  const r=autoRisk(d.qs.map(q=>st.answers[q.id]!=null?st.answers[q.id]:null));
+  return{r,manual:false};
+}
+function render(){
+  save();
+  const box=$('#studies');
+  if(!studies.length){
+    box.innerHTML='<div class="empty">Исследований пока нет. Нажмите «Добавить исследование» или «Пример».</div>';
+    $('#summary').style.display='none';return;
+  }
+  box.innerHTML=studies.map(st=>{
+    const prof=profile(DOMAINS.map(d=>riskOf(st,d).r));
+    return`<div class="study" data-uid="${st.uid}">
+      <div class="study-head">
+        <input type="text" value="${esc(st.name)}" placeholder="Название исследования (автор, год)" data-name="${st.uid}">
+        <span class="hint" style="margin:0">Профиль риска: ${esc(prof.label)}</span>
+        <button class="sm danger" data-del="${st.uid}">Удалить</button>
+      </div>
+      ${DOMAINS.map(d=>{
+        const ro=riskOf(st,d);
+        const auto=autoRisk(d.qs.map(q=>st.answers[q.id]!=null?st.answers[q.id]:null));
+        return`<div class="dom"><h4>${esc(d.title)}</h4>
+          ${d.qs.map(q=>`<div class="item"><div class="q">${esc(q.q)}</div><div class="opts">
+            ${ANS.map((t,ai)=>{
+              const checked=st.answers[q.id]===ai;
+              return`<label class="opt${checked?' checked':''}"><input type="radio" name="a_${st.uid}_${q.id}" data-uid="${st.uid}" data-q="${q.id}" data-opt="${ai}" ${checked?'checked':''}><span>${esc(t)}</span></label>`;
+            }).join('')}
+          </div></div>`).join('')}
+          <div class="jrow"><label>Риск смещения:</label>
+            ${auto!=null?`<span class="band ${RCLS[auto]}">авто: ${esc(RISKS[auto])}</span>`:'<span class="hint">авто: — (нет ответов)</span>'}
+            <select data-uid="${st.uid}" data-ovr="${d.id}">
+              <option value="">переопределение: нет</option>
+              ${RISKS.map((t,i)=>`<option value="${i}"${st.override[d.id]===i?' selected':''}>вручную: ${esc(t)}</option>`).join('')}
+            </select>
+            ${ro.r!=null?`<span class="band ${RCLS[ro.r]}">${ro.manual?'итог (вручную)':'итог'}: ${esc(RISKS[ro.r])}</span>`:''}
+          </div>
+          ${d.app?`<div class="appbox"><div class="t">Применимость (озабоченность)</div>
+            <ul>${d.appQs.map(q=>'<li>'+esc(q)+'</li>').join('')}</ul>
+            <select data-uid="${st.uid}" data-app="${d.id}">
+              <option value="">— не оценено —</option>
+              ${APPS.map((t,i)=>`<option value="${i}"${st.app[d.id]===i?' selected':''}>${esc(t)}</option>`).join('')}
+            </select>
+            ${st.app[d.id]!=null?`<span class="band ${ACLS[st.app[d.id]]}">${esc(APPS[st.app[d.id]])}</span>`:''}
+          </div>`:''}
+        </div>`;
+      }).join('')}
+      <div class="dom"><input class="note-in" data-note="${st.uid}" placeholder="Примечания и обоснование переопределений (необязательно): целевое состояние, порог, референсный стандарт…" value="${esc(st.note)}"></div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-name]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.name);st.name=el.value;save();renderSummary();
+  }));
+  box.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.note);st.note=el.value;save();
+  }));
+  box.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click',()=>{
+    const i=studies.findIndex(s=>s.uid===+el.dataset.del);
+    if(i>=0)studies.splice(i,1);render();
+  }));
+  box.querySelectorAll('input[type=radio]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.uid);
+    st.answers[el.dataset.q]=+el.dataset.opt;render();
+  }));
+  box.querySelectorAll('select[data-ovr]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.uid);
+    if(el.value==='')delete st.override[el.dataset.ovr];else st.override[el.dataset.ovr]=+el.value;
+    render();
+  }));
+  box.querySelectorAll('select[data-app]').forEach(el=>el.addEventListener('change',()=>{
+    const st=studies.find(s=>s.uid===+el.dataset.uid);
+    if(el.value==='')delete st.app[el.dataset.app];else st.app[el.dataset.app]=+el.value;
+    render();
+  }));
+  renderSummary();
+}
+function renderSummary(){
+  if(!studies.length){$('#summary').style.display='none';return;}
+  $('#summary').style.display='';
+  $('#sumtable').innerHTML=`<table><tr><th>Исследование</th>${DOMAINS.map(d=>'<th>'+esc(d.title)+' (Р/П)</th>').join('')}<th>Профиль риска</th></tr>
+    ${studies.map(st=>{
+      const prof=profile(DOMAINS.map(d=>riskOf(st,d).r));
+      return`<tr><td>${esc(st.name||'(без названия)')}</td>
+        ${DOMAINS.map(d=>{
+          const ro=riskOf(st,d);
+          const r=ro.r!=null?`<span class="band ${RCLS[ro.r]}">${esc(RISKS[ro.r])}${ro.manual?'*':''}</span>`:'—';
+          const a=d.app?(st.app[d.id]!=null?` <span class="band ${ACLS[st.app[d.id]]}">${esc(APPS[st.app[d.id]])}</span>`:' / —'):'';
+          return'<td>'+r+a+'</td>';
+        }).join('')}
+        <td>${esc(prof.label)}</td></tr>`;
+    }).join('')}</table>
+    <p class="hint">* — суждение переопределено вручную; П для домена «Поток и сроки» не оценивается.</p>`;
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify({studies,seq}));}catch(e){}}
+function csvEscape(v){v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+$('#exp_csv').onclick=()=>{
+  if(!studies.length)return alert('Добавьте хотя бы одно исследование.');
+  const qs=DOMAINS.flatMap(d=>d.qs);
+  const head=['study',...qs.map(q=>q.id),...DOMAINS.map(d=>d.id+'_risk'),...DOMAINS.filter(d=>d.app).map(d=>d.id+'_app'),'profile','note'];
+  const rows=studies.map(st=>{
+    const prof=profile(DOMAINS.map(d=>riskOf(st,d).r));
+    return[st.name,
+      ...qs.map(q=>st.answers[q.id]!=null?ANS[st.answers[q.id]]:''),
+      ...DOMAINS.map(d=>{const ro=riskOf(st,d);return ro.r!=null?RISKS[ro.r]+(ro.manual?' (вручную)':''):'';}),
+      ...DOMAINS.filter(d=>d.app).map(d=>st.app[d.id]!=null?APPS[st.app[d.id]]:''),
+      prof.label,st.note];
+  });
+  const csv=[head,...rows.map(r=>r.map(csvEscape))].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download='quadas-2.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+$('#add').onclick=()=>{studies.push(newStudy(''));render();};
+$('#example').onclick=()=>{
+  const st1=newStudy('Smith 2019 (МРТ при разрыве ПКС)');
+  st1.answers={d1q1:0,d1q2:0,d1q3:0,d2q1:0,d2q2:0,d3q1:0,d3q2:0,d4q1:0,d4q2:0,d4q3:0};
+  st1.app={d1:0,d2:0,d3:0};
+  st1.note='Последовательная серия пациентов с подозрением на разрыв ПКС; артроскопия как референсный стандарт; интервал ≤ 2 недель.';
+  const st2=newStudy('Ivanov 2021 (D-димер при ТЭЛА)');
+  st2.answers={d1q1:2,d1q2:1,d1q3:0,d2q1:2,d2q2:0,d3q1:0,d3q2:2,d4q1:0,d4q2:0,d4q3:1};
+  st2.app={d1:1,d2:0,d3:0};
+  st2.override={d3:2};
+  st2.note='Дизайн случай-контроль (высокий риск в домене отбора). Ослепление референсного стандарта не описано — авто «Неясно», оставлено вручную. Часть пациентов исключена из анализа.';
+  studies=[st1,st2];render();
+};
+$('#clear').onclick=()=>{
+  if(studies.length&&!confirm('Удалить все исследования?'))return;
+  studies=[];render();
+};
+try{
+  const s=JSON.parse(localStorage.getItem(LS));
+  if(s){studies=s.studies||[];seq=s.seq||0;}
+}catch(e){}
+render();
+</script>
+</body>
+</html>
