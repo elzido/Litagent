@@ -344,18 +344,20 @@ details.adv summary:hover{color:var(--text)}
 #lib-tags .tchip .cnt{opacity:.6;margin-left:5px;font-size:10.5px}
 #lib-tags .tag-add-btn{white-space:nowrap;flex:none}
 /* ---------- каталог модулей ---------- */
-.mod-cards .card{height:auto;overflow:visible;display:flex;flex-direction:column;min-width:0}
-.mod-cards .card .ct{font-size:15px;-webkit-line-clamp:unset;display:block;overflow-wrap:anywhere}
+/* карточки одинакового размера: фиксированная высота, описание скроллится внутри, фичи — до 4 чипов + «+N» */
+.mod-cards .card{height:292px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.mod-cards .actions{flex:none}
+.mod-cards .card .ct{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .mod-cards .card .cm{-webkit-line-clamp:unset;white-space:normal;margin-bottom:10px;line-height:1.55;overflow-wrap:anywhere;
-  max-height:9.3em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.mod-head{display:flex;align-items:center;gap:11px;margin-bottom:9px}
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.mod-head{display:flex;align-items:center;gap:11px;margin-bottom:9px;flex:none}
 .mod-head>div{min-width:0;flex:1}
 #mod-view-title{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mod-newtab{flex:none}
 .mod-ico{width:38px;height:38px;flex:none;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(226,176,74,.35);
   display:flex;align-items:center;justify-content:center;color:var(--accent)}
-.mod-cat{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;overflow-wrap:anywhere}
-.mod-feats{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.mod-cat{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mod-feats{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;max-height:52px;overflow:hidden;flex:none}
 .mod-feats .st{font-size:11px}
 /* ---------- выборочное скачивание ---------- */
 .pick-note{font-size:12.5px;color:var(--muted);margin:0 0 12px}
@@ -1716,9 +1718,9 @@ function renderModules(){
   if(!list.length){$("#mod-list").innerHTML='<div class="empty" style="grid-column:1/-1">Ничего не нашлось — измените запрос или категорию.</div>';return;}
   $("#mod-list").innerHTML=list.map(m=>`<div class="card">
     <div class="mod-head"><span class="mod-ico">${MOD_ICONS[m.icon]||MOD_ICONS.tool}</span>
-      <div><div class="ct">${esc(m.title)}</div><div class="mod-cat">${esc(m.category_title)}</div></div></div>
+      <div><div class="ct" title="${esc(m.title)}">${esc(m.title)}</div><div class="mod-cat" title="${esc(m.category_title)}">${esc(m.category_title)}</div></div></div>
     <div class="cm">${esc(m.description)}</div>
-    <div class="mod-feats">${m.features.map(f=>`<span class="st info">${esc(f)}</span>`).join("")}</div>
+    <div class="mod-feats">${m.features.slice(0,4).map(f=>`<span class="st info">${esc(f)}</span>`).join("")}${m.features.length>4?`<span class="st mute" title="${esc(m.features.slice(4).join(" · "))}">+${m.features.length-4}</span>`:""}</div>
     <div class="actions" style="margin-top:auto;padding-top:12px">
       <button class="btn small primary" data-open-mod="${esc(m.id)}">Открыть</button>
       <span class="st mute" title="версия модуля">v${esc(m.version)}</span>
