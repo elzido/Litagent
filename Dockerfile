@@ -6,6 +6,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY litagent ./litagent
+COPY certs ./certs
 COPY app.py .
 
 # непривилегированный пользователь и каталог данных (том)

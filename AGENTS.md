@@ -7,7 +7,7 @@
 `litagent/webui.html`; сервер слушает 127.0.0.1; ключи/конфиг только локально (`litagent.toml`, в .gitignore).
 
 ## Команды
-- Тесты: `python3 -m unittest discover -s tests` (офлайн, ~249 тестов, ~10 с, 3 skip — это норма; нужен `pip install -r requirements.txt`).
+- Тесты: `python3 -m unittest discover -s tests` (офлайн, ~250 тестов, ~10 с, без skip; нужен `pip install -r requirements.txt`).
 - Веб: `python3 -m litagent web` → http://127.0.0.1:8765.
 - Развёртывание: `python app.py` / `uvicorn app:app -w 1` (env: LITAGENT_HOST/PORT/DATA_DIR/CONFIG),
   Dockerfile + docker-compose.yml (том /data), Procfile; инструкция — DEPLOY.md; живость — GET /health.
@@ -42,6 +42,6 @@
 ## Правила работы
 - Правки минимальные, стиль существующего кода; комментарии редкие, по-русски.
 - Тесты офлайн: моки и loopback-серверы; сеть наружу из среды закрыта (живые API не проверять).
-- Не коммитить: litagent.toml, library/, __pycache__ (все в .gitignore).
+- Не коммитить: litagent.toml, custom_sites.json, presets.json, library/, .idea/, __pycache__ (все в .gitignore).
 - researchgold.org напрямую недоступен из среды — использовались кэшированные дампы; новые модули
   делайте по образцу встроенных.

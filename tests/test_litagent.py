@@ -25,7 +25,7 @@ from litagent.notes import Notes                                  # noqa: E402
 from litagent.policy import Policy                                # noqa: E402
 from litagent.sources import Arxiv, Ctx, DOAJ, EuropePMC, OpenAlex, PubMed, Crossref, parse_pubmed  # noqa: E402
 
-TEX = Path("/mnt/user-data/uploads/literature_search_systems__1_.tex")
+TEX = Path(__file__).resolve().parents[1] / "literature_search_systems.tex"
 PDF = b"%PDF-1.4\n" + b"x" * 3000
 PUBMED_XML = """<?xml version="1.0"?><PubmedArticleSet>
 <PubmedArticle><MedlineCitation><PMID>111</PMID><Article><Journal><JournalIssue><PubDate><Year>2022</Year></PubDate></JournalIssue><Title>J Test</Title></Journal>

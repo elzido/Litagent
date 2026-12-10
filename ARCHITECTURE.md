@@ -389,7 +389,7 @@ PDF на диске без записи в индексе возвращаютс
 
 ```bash
 pip install -r requirements.txt        # только для веб-тестов
-python3 -m unittest discover -s tests  # ~249 тестов, ~10 с, 3 skip — норма
+python3 -m unittest discover -s tests  # ~250 тестов, ~10 с, без skip
 ```
 
 Все тесты **офлайн**: моки и loopback-серверы (веб-тесты поднимают настоящий uvicorn на случайном порту).

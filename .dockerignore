@@ -8,7 +8,6 @@ litagent.toml
 custom_sites.json
 presets.json
 tests
-certs
 *.tex
 topics.txt
 topics.example.txt

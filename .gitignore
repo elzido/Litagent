@@ -1,7 +1,12 @@
+# данные и секреты — не коммитить
 litagent.toml
-library/.http_cache/
-litagent/__pycache__/
-litagent/web/__pycache__/
-tests/__pycache__/
+custom_sites.json
+presets.json
 library/
-litagent/modules/__pycache__/
+.env
+venv/
+
+# мусор IDE и Python
+.idea/
+__pycache__/
+*.pyc
