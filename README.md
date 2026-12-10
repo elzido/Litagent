@@ -39,6 +39,20 @@ python -m litagent web                      # то же самое в брауз
 
 Ключи (все бесплатные, все необязательны, кроме OpenAlex и CORE): `NCBI_API_KEY`, `OPENALEX_API_KEY`, `S2_API_KEY`, `CORE_API_KEY`. Источник без обязательного ключа просто пропускается с пояснением.
 
+## Развёртывание на адресе (домене)
+
+Сайт готов к развёртыванию: точка входа `app.py` (uvicorn/gunicorn/Docker), настройки через переменные
+окружения (`LITAGENT_HOST`, `LITAGENT_PORT`, `LITAGENT_DATA_DIR`), проверка живости `/health`.
+
+```bash
+pip install -r requirements.txt
+LITAGENT_EMAIL=you@example.org python app.py            # http://127.0.0.1:8765
+# или в Docker:
+docker compose up -d --build                            # том /data для библиотеки и конфига
+```
+
+Продакшен (один воркер!), systemd, nginx + HTTPS, basic-auth, бэкапы и диагностика — в [DEPLOY.md](DEPLOY.md).
+
 ## Почта и контекстный файл
 
 * **Почта** (обязательна для реальных запросов; уходит в User-Agent, Crossref `mailto`, Unpaywall, NCBI) задаётся одним из способов:

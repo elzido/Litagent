@@ -846,6 +846,11 @@ class TestHttp(Tmp):
         self.assertIn("text/html", ctype)
         self.assertIn("litagent", body.decode("utf-8"))
 
+    def test_health(self):
+        status, _, body = self.get("/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"status": "ok"})
+
     def test_state_and_config(self):
         status, _, body = self.get("/api/state")
         self.assertEqual(status, 200)

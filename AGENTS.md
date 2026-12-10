@@ -9,6 +9,9 @@
 ## Команды
 - Тесты: `python3 -m unittest discover -s tests` (офлайн, ~249 тестов, ~10 с, 3 skip — это норма; нужен `pip install -r requirements.txt`).
 - Веб: `python3 -m litagent web` → http://127.0.0.1:8765.
+- Развёртывание: `python app.py` / `uvicorn app:app -w 1` (env: LITAGENT_HOST/PORT/DATA_DIR/CONFIG),
+  Dockerfile + docker-compose.yml (том /data), Procfile; инструкция — DEPLOY.md; живость — GET /health.
+  Один воркер/реплика на каталог данных (задачи в памяти процесса).
 - Справка: `python3 -m litagent help <тема>`; темы — в `litagent/helptext.py` (TOPICS).
 - Тест `test_help` проверяет согласованность справки — при добавлении команды/темы правьте helptext.py и README вместе.
 

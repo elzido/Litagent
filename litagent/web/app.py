@@ -101,6 +101,12 @@ def create_app(app: WebApp | None = None) -> FastAPI:
     def module_page(module_id: str):
         return Response(web.get_module_page(module_id), media_type="text/html; charset=utf-8")
 
+    # --- служебное
+    @api.get("/health", include_in_schema=False)
+    def health():
+        """Проверка живости для балансировщиков и хостингов."""
+        return {"status": "ok"}
+
     # --- состояние и конфиг
     @api.get("/api/state")
     def state():

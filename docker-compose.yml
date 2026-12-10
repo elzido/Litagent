@@ -1,0 +1,18 @@
+services:
+  litagent:
+    build: .
+    ports:
+      - "8765:8765"
+    volumes:
+      - litagent-data:/data
+    environment:
+      LITAGENT_HOST: 0.0.0.0
+      LITAGENT_PORT: "8765"
+      # ключи и почта — через .env или окружение (не коммитить):
+      # LITAGENT_EMAIL: you@example.org
+      # OPENALEX_API_KEY: ...
+      # NCBI_API_KEY: ...
+    restart: unless-stopped
+
+volumes:
+  litagent-data:

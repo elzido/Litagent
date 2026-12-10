@@ -73,6 +73,11 @@ litagent.toml        конфиг (в .gitignore; образец — litagent.ex
 custom_sites.json    свои сайты (образец — custom_sites.example.json)
 presets.json         пресеты (создаётся при первом --save-preset)
 requirements.txt     fastapi, uvicorn — только для веб-интерфейса
+app.py               точка входа развёртывания: uvicorn app:app / python app.py (env-конфигурация)
+Dockerfile           образ: python:3.12-slim, том /data, HEALTHCHECK /health
+docker-compose.yml   сервис с томом litagent-data
+Procfile             PaaS: uvicorn app:app --host 0.0.0.0 --port $PORT
+DEPLOY.md            развёртывание: systemd, nginx+HTTPS, Docker, безопасность, бэкапы
 ```
 
 ## 3. Конфигурация
@@ -228,6 +233,12 @@ PMC OA Web Service (`oa.fcgi` → прямой PDF или пакет на `ftp.n
   - эндпоинты синхронные — FastAPI выполняет их в пуле потоков, событийный цикл не блокируется.
 - **`server.py`** — `serve()`: uvicorn на `host:port` (умолчания `127.0.0.1:8765`, настройки `[web]`),
   тихий лог, открытие браузера, предупреждение при не-localhost адресе. Вебсокеты отключены (`ws="none"`).
+
+Для развёртывания есть корневой **`app.py`** — точка входа `uvicorn app:app` / `gunicorn -w 1` / `python app.py`:
+каталог данных и конфиг задаются переменными `LITAGENT_DATA_DIR`/`LITAGENT_CONFIG`, адрес — `LITAGENT_HOST`/`LITAGENT_PORT`.
+Служебный `GET /health` → `{"status":"ok"}` для балансировщиков. Dockerfile (том `/data`, `PYTHONPATH=/app`,
+непривилегированный пользователь), docker-compose.yml, Procfile. Подробности — DEPLOY.md.
+Ограничение: один воркер/реплика на каталог данных — задачи живут в памяти процесса.
 
 Автодокументация API (FastAPI): `/docs` (Swagger UI), `/openapi.json`.
 
