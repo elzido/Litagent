@@ -2,6 +2,15 @@
   "id": "diagnostic_accuracy",
   "title": "Диагностическая точность теста",
   "description": "По таблице TP/FP/FN/TN: чувствительность, специфичность, PPV, NPV, LR+, LR−, DOR, accuracy, F1 с 95% ДИ (Wilson для долей, Вульф для отношений правдоподобия).",
-  "category": "meta", "icon": "calc", "version": "1.0",
-  "features": ["TP/FP/FN/TN", "Se, Sp, PPV, NPV", "LR+, LR−, DOR", "Accuracy и F1", "95% ДИ (Wilson/Вульф)", "Экспорт CSV"]
+  "category": "epi",
+  "icon": "calc",
+  "version": "1.0",
+  "features": [
+    "TP/FP/FN/TN",
+    "Se, Sp, PPV, NPV",
+    "LR+, LR−, DOR",
+    "Accuracy и F1",
+    "95% ДИ (Wilson/Вульф)",
+    "Экспорт CSV"
+  ]
 }

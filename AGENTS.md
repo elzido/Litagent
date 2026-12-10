@@ -25,7 +25,7 @@
   Публичные имена (`WebApp`, `ApiError`, `serve`, …) реэкспортируются из `litagent/web/__init__.py`.
 - `litagent/modules/` — модульная система в стиле researchgold.org: реестр `api.py` сканирует папки,
   модуль = папка `<id>/` с `manifest.json` (id/title/description/category/features/icon/version) + `index.html`
-  (самодостаточный HTML+CSS+JS, всё в браузере). Категории: prisma|search|quality|meta|protocol|other.
+  (самодостаточный HTML+CSS+JS, всё в браузере). Рубрики: prisma|search|quality|meta|tests|epi|assoc|desc|power|pval|plots|protocol|bio|other.
   Всего 76 модулей: скрининг title/abstract (screening_tool: RIS/.nbib/CSV, дедуп, ранжирование, i/m/e),
   PRISMA-диаграмма и дедуп ссылок, 9 инструментов качества (NOS, RoB 2, ROBINS-I/E, QUADAS-2, AMSTAR 2,
   GRADE, JBI, QUIPS), 50 статистических/мета-аналитических калькуляторов и SVG-графиков, протоколы

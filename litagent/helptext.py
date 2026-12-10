@@ -143,7 +143,7 @@ python -m litagent download --run ID [--select 1,3,5-8 | --all] [--oa-only] [--p
 Прочее: citation_generator (ГОСТ/APA/Vancouver/BibTeX), биоинформатика (reverse_complement, gc_content, dna_translation, primer_tm, rna_seq_normalization).
 Всё считается в браузере, ничего не отправляется на сервер. Свой модуль — папка litagent/modules/<id>/
 с manifest.json (id, title, description, category, features, icon) и index.html; появится в каталоге сам.
-Категории: prisma | search | quality | meta | protocol | other. API: GET /api/modules (каталог), /modules/<id> (страница)."""),
+Категории: prisma | search | quality | meta | tests | epi | assoc | desc | power | pval | plots | protocol | bio | other. API: GET /api/modules (каталог), /modules/<id> (страница)."""),
     "tags": ("авто-теги по ключевым словам", """\
 --auto-tags (litagent.toml: auto_tags = true) — каждой скачанной статье проставляются теги по её ключевым словам.
 Ключевые слова берутся из самих источников: keyword-поля EuropePMC и OpenAlex (topics/keywords/MeSH-major), категории arXiv,

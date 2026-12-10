@@ -310,7 +310,8 @@ PMC OA Web Service (`oa.fcgi` → прямой PDF или пакет на `ftp.n
 Каталог в стиле researchgold.org для систематических обзоров: **76 модулей**. Реестр (`modules/api.py`) сканирует папки
 `litagent/modules/<id>/`: модуль = `manifest.json` (id/title/description/category/features/icon/version)
 + `index.html` (самодостаточные HTML+CSS+JS). Всё считается **в браузере**, данные никуда не отправляются.
-Категории: `prisma | search | quality | meta | protocol | other`.
+Рубрики каталога: `prisma | search | quality | meta | tests | epi | assoc | desc | power | pval | plots | protocol | bio | other`
+(порядок рубрик = порядок секций; пустые рубрики в UI скрыты; «Прочее» — fallback для своих модулей).
 
 Состав каталога:
 
@@ -325,24 +326,29 @@ PMC OA Web Service (`oa.fcgi` → прямой PDF или пакет на `ftp.n
   robins_i и robins_e (7 доменов, итог = худший), quadas_2 (риск + применимость), amstar_2 (16 пунктов,
   7 критических, итог High/Moderate/Low/Critically low), grade_evidence (понижение/повышение уверенности, SoF),
   jbi_appraisal (6 типов дизайна с официальными чеклистами), quips (6 доменов).
-- **Мета-анализ и статистика (50)**: forest_plot (FE/DL/REML, подгруппы), effect_convert (Hozo/Luo/Wan),
+- **Мета-анализ (10)**: forest_plot (FE/DL/REML, подгруппы), effect_convert (Hozo/Luo/Wan),
   effect_size (d/g/Glass), effect_size_converter (d↔r↔OR↔logOR↔f²), proportion_meta (логит-пулинг долей),
   sensitivity_analysis (leave-one-out), funnel_plot (+ тест Эггера), sroc_curve (Moses–Littenberg),
-  p_curve, fdr (BH/BY), bayes_factor (граница SBB), distribution_of_effects (гистограмма + prediction interval);
-  тесты: ttest (Стьюдент/Уэлч), mann_whitney, chi_square, fishers_exact, mcnemar, anova, kruskal_wallis,
-  statistical_test_selector (визард); pearson_correlation (+Спирмен), linear_regression, correlation_matrix,
-  cronbach_alpha, cohens_kappa (взвешенная), icc (1,1/2,1/3,1), variance, descriptive_stats, z_score;
-  эпидемиология: odds_ratio, relative_risk, nnt, diagnostic_accuracy, fagan_nomogram (SVG-номограмма),
-  mantel_haenszel (OR/RR MH, ДИ RBG), binomial_probability, log2_fold_change;
-  confidence_interval (t/Wilson/Clopper–Pearson), p_value (z/t/χ²/F), p_value_to_ci (Altman–Bland),
-  se_sd_converter, sample_size, power_analysis; графики: volcano_plot, heatmap, venn_diagram, bubble_plot,
-  dotplot, labbe_plot, kaplan_meier (log-rank).
-- **Протоколы и отчётность (5)**: picos_builder, prospero_formatter (поля регистрации + чеклист заполненности),
+  p_curve, distribution_of_effects (гистограмма + prediction interval).
+- **Статистические тесты (9)**: statistical_test_selector (визард подбора), ttest (Стьюдент/Уэлч), mann_whitney,
+  chi_square, fishers_exact, mcnemar, anova, kruskal_wallis, binomial_probability.
+- **Эпидемиология и таблицы 2×2 (6)**: odds_ratio, relative_risk, nnt, diagnostic_accuracy,
+  fagan_nomogram (SVG-номограмма), mantel_haenszel (OR/RR MH, ДИ RBG).
+- **Корреляции, регрессия, надёжность (6)**: pearson_correlation (+Спирмен), linear_regression, correlation_matrix,
+  cronbach_alpha, cohens_kappa (взвешенная), icc (1,1/2,1/3,1).
+- **Описательная статистика и ДИ (5)**: descriptive_stats, variance, z_score,
+  confidence_interval (t/Wilson/Clopper–Pearson), se_sd_converter.
+- **Мощность и размер выборки (2)**: power_analysis, sample_size.
+- **P-значения и множественные сравнения (4)**: p_value (z/t/χ²/F), p_value_to_ci (Altman–Bland),
+  fdr (BH/BY), bayes_factor (граница SBB).
+- **Графики и визуализация (7)**: volcano_plot, heatmap, venn_diagram, bubble_plot, dotplot, labbe_plot,
+  kaplan_meier (log-rank).
+- **Протоколы и отчётность (6)**: picos_builder, prospero_formatter (поля регистрации + чеклист заполненности),
   extraction_template (поля/типы, CSV-шаблон, JSON), synthesis_matrix (редактируемая сетка, CSV/TSV),
-  prisma_scr_checklist.
-- **Прочее (6)**: citation_generator (ГОСТ Р 7.0.5-2008 / APA 7 / Vancouver / BibTeX),
-  reverse_complement (IUPAC, DNA/RNA), gc_content (скользящее окно, SVG), dna_translation (6 рамок, 64 кодона),
-  primer_tm (Уоллес + SantaLucia 1998 с солевой поправкой), rna_seq_normalization (CPM/TPM/FPKM).
+  prisma_scr_checklist, citation_generator (ГОСТ Р 7.0.5-2008 / APA 7 / Vancouver / BibTeX).
+- **Биоинформатика (6)**: reverse_complement (IUPAC, DNA/RNA), gc_content (скользящее окно, SVG),
+  dna_translation (6 рамок, 64 кодона), primer_tm (Уоллес + SantaLucia 1998 с солевой поправкой),
+  rna_seq_normalization (CPM/TPM/FPKM), log2_fold_change.
 
 Происхождение: инструменты researchgold.org интегрированы как **функциональные аналоги на русском** по дампам
 Wayback Machine (сайт напрямую из среды разработки недоступен; сетевые фильтры не обошли и VPN — WARP/Tor).
