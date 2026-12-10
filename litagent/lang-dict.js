@@ -4000,4 +4000,47 @@ litagent.toml — почта, ключи, LLM, скачивание и веб-и
 по нему карточка статьи покажет кнопку «докачать» ↔ the article card will then show a "download" button
 например title:({query}) ↔ e.g. title:({query})
 {} с ↔ {} s
+
+Заметки для модели: {} (меняются в конфиге) ↔ Notes for the model: {} (edited in Config)
+показано {} из {} ↔ showing {} of {}
+Официального API нет; автоматические запросы запрещены условиями, результат — CAPTCHA и бан IP. ↔ No official API; automated queries violate the terms — expect CAPTCHA and IP bans.
+Открытого поискового API не найдено; автоматизация HTML не реализуется. ↔ No open search API found; HTML scraping is not viable.
+Документированного API нет; автоматизация HTML не реализуется. ↔ No documented API; HTML scraping is not viable.
+API только для зарегистрированных заранее IP/User-Agent. ↔ API is limited to pre-registered IPs/User-Agents.
+Нужны подписка и ключ Elsevier; в этот инструмент не входит. ↔ Requires an Elsevier subscription and key; not part of this tool.
+Нужна платная лицензия; в этот инструмент не входит. ↔ Requires a paid license; not part of this tool.
+Платный/ограниченный доступ; в этот инструмент не входит. ↔ Paid/limited access; not part of this tool.
+Сайт PMC (pmc.ncbi.nlm.nih.gov, ncbi.nlm.nih.gov/pmc/articles) для программ закрыт: массовая загрузка запрещена, нужны официальные каналы — E-utilities (поиск, db=pmc), OA Web Service и FTP по https (PDF/пакеты Open Access Subset), Europe PMC REST. ↔ The PMC website blocks programmatic bulk downloads. Use the official channels instead: E-utilities (search, db=pmc), the OA Web Service and FTP over https (PDF/packages of the Open Access Subset), and Europe PMC REST.
+доп. ↔ supp.
+HTTP-запросы ↔ HTTP requests
+Повторы ↔ Retries
+записи ↔ records
+файлы ↔ files
+запись ↔ record
+файл ↔ file
+МБ ↔ MB
+Автоматизация HTML ↔ HTML scraping
+не реализуется ↔ is not viable
+не найдено ↔ not found
+автоматические запросы запрещены условиями ↔ automated queries violate the terms
+бан IP ↔ IP ban
+результат — ↔ result:
+Удалено: {} ↔ Deleted: {}
+будут удалены с диска ↔ will be removed from disk
+Статьи и индекс не затрагиваются ↔ Articles and the index are untouched
+Это необратимо ↔ This is irreversible
+уточнён план ↔ plan refined
+план уточнён ↔ plan refined
+план подтверждён ↔ plan kept
+Файлы ↔ Files
+без описания ↔ no description
+будет удалён ↔ will be deleted
+из файла ↔ from the file
+Пресетов нет ↔ No presets
+Сохраните запрос из формы поиска ↔ Save a query from the search form
+поле «Сохранить как пресет» ↔ the "Save as preset" field
+вид имя=значение, через &amp; или запятую ↔ format name=value, separated by &amp; or commas
+значение ↔ value
+через ↔ separated by
+запятую ↔ commas
 `;

@@ -16,12 +16,26 @@ var EXACT = {}, WILD = [], FRAGS = [];   /* ru -> en; [regex, ru, en]; [ruRe, ru
     var ru = line.slice(0, at).trim(), en = line.slice(at + SEP.length).trim();
     if (!ru || !en) continue;
     ru = ru.replace(/\u27F7/g, '\u2194');      /* «⟷» — экранированная стрелка внутри ключа */
+    var isWord = function (ch) { return /[0-9A-Za-zА-Яа-яЁё]/.test(ch || ''); };
+    var escRe = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
     if (ru.indexOf('{}') >= 0) {
-      var re = new RegExp('^' + ru.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\{\}/g, '(.+?)') + '$');
-      WILD.push([re, en, ru.length]);
+      /* шаблон с {}: точный якорный вариант + чип-вариант для вставки внутрь больших строк */
+      var rxsrc = ru.split('{}').map(escRe).join('(.+?)');
+      WILD.push([new RegExp('^' + rxsrc + '$'), en, ru.length]);
+      var rp = ru.split('{}'), ep = en.split('{}');
+      var rep = '';
+      for (var q = 0; q < ep.length; q++) {
+        rep += ep[q].replace(/\$/g, '$$$$');
+        if (q < rp.length - 1) rep += '$' + (q + 1);
+      }
+      FRAGS.push([new RegExp(rxsrc, 'g'), rep, ru.length]);
     } else {
       EXACT[ru] = en;
-      FRAGS.push([new RegExp(ru.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), en, ru.length]);
+      /* чипы: не резать слова изнутри — границы слова только с тех сторон ключа, где он сам буквый */
+      var body = escRe(ru);
+      var lft = isWord(ru.charAt(0)) ? '(?<![0-9A-Za-zА-Яа-яЁё])' : '';
+      var rgt = isWord(ru.charAt(ru.length - 1)) ? '(?![0-9A-Za-zА-Яа-яЁё])' : '';
+      FRAGS.push([new RegExp(lft + body + rgt, 'g'), en, ru.length]);
     }
   }
   WILD.sort(function (a, b) { return b[2] - a[2]; });
@@ -37,7 +51,10 @@ function chipFragments(text) {
     var before = out;
     for (var i = 0; i < FRAGS.length; i++) {
       var f = FRAGS[i];
-      if (f[0].test(out)) out = out.replace(f[0], function () { return f[1]; });
+      if (f[0].test(out)) {
+        if (f[1].indexOf('$') >= 0) out = out.replace(f[0], f[1]);          /* групповая подстановка {}-шаблона */
+        else out = out.replace(f[0], function () { return f[1]; });         /* $ в тексте не трактуем */
+      }
     }
     if (out === before) break;
   }
@@ -47,14 +64,14 @@ function lookup(text) {
   var t = text.trim();
   if (!CYR.test(t)) return null;
   t = t.replace(/\s+/g, ' ');
-  if (EXACT[t]) return text.replace(text.trim(), EXACT[t]);
+  if (EXACT[t]) return chipFragments(text.replace(text.trim(), function () { return EXACT[t]; }));
   for (var i = 0; i < WILD.length; i++) {
     var m = WILD[i][0].exec(t);
     if (m) {
       var out = WILD[i][1], parts = out.split('{}');
       var res = '';
       for (var k = 0; k < parts.length; k++) res += parts[k] + (m[k + 1] || '');
-      return text.replace(t, res);
+      return chipFragments(text.replace(t, function () { return res; }));
     }
   }
   var chipped = chipFragments(t);                          /* остаток: пофразовая замена */
@@ -157,6 +174,7 @@ window.addEventListener('storage', function (e) {          /* переключе
   if (e.key === KEY) { restore(); if (e.newValue === 'en') applyAll(); updateBtn(); }
 });
 window.LITAGENT_RELANG = setLang;
+window.LITAGENT_LOOKUP = lookup;
 
 function init() {
   document.documentElement.lang = lang();
