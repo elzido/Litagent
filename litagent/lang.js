@@ -18,28 +18,53 @@ var EXACT = {}, WILD = [], FRAGS = [];   /* ru -> en; [regex, ru, en]; [ruRe, ru
     ru = ru.replace(/\u27F7/g, '\u2194');      /* «⟷» — экранированная стрелка внутри ключа */
     var isWord = function (ch) { return /[0-9A-Za-zА-Яа-яЁё]/.test(ch || ''); };
     var escRe = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
-    if (ru.indexOf('{}') >= 0) {
-      /* шаблон с {}: точный якорный вариант + чип-вариант для вставки внутрь больших строк */
-      var rxsrc = ru.split('{}').map(escRe).join('(.+?)');
-      WILD.push([new RegExp('^' + rxsrc + '$'), en, ru.length]);
-      var rp = ru.split('{}'), ep = en.split('{}');
-      var rep = '';
-      for (var q = 0; q < ep.length; q++) {
-        rep += ep[q].replace(/\$/g, '$$$$');
-        if (q < rp.length - 1) rep += '$' + (q + 1);
+    var WRE = '[0-9A-Za-z\u0410-\u044f\u0451]';   /* класс «буква/цифра» для границ */
+    /* Токены ключа: "{}" — любой фрагмент, "{n}" — только число (иначе «с»-секунды
+       режут слова: «Всё считается» -> «Всё sчитается»). */
+    var hasPh = /{}|\{n\}/.test(ru);
+    var longestLit = (function () {              /* быстрый зонд: самый длинный буквальный кусок ключа */
+      var best = '';
+      ru.split(/\{\}|\{n\}/).forEach(function (p) { p = p.trim(); if (p.length > best.length) best = p; });
+      return best.length >= 3 ? best : '';
+    })();
+    if (hasPh) {
+      var toks = ru.split(/(\{\}|\{n\})/);
+      var rxsrc = '', g = 0, gmap = [];
+      for (var w = 0; w < toks.length; w++) {
+        if (toks[w] === '{}') { rxsrc += '(.+?)'; gmap.push(++g); }
+        else if (toks[w] === '{n}') { rxsrc += '([0-9]+(?:[.,][0-9]+)?)'; gmap.push(++g); }
+        else rxsrc += escRe(toks[w]);
       }
-      FRAGS.push([new RegExp(rxsrc, 'g'), rep, ru.length]);
+      WILD.push([new RegExp('^' + rxsrc + '$'), en, ru.length, longestLit]);
+      /* чип для вставки внутрь больших строк: границы слов у буквенных концов сегментов */
+      var chipsrc = '';
+      for (var w = 0; w < toks.length; w++) {
+        if (toks[w] === '{}' || toks[w] === '{n}') { chipsrc += toks[w] === '{}' ? '(.+?)' : '([0-9]+(?:[.,][0-9]+)?)'; continue; }
+        var seg = toks[w];
+        if (!seg) continue;
+        if (w === 0 && isWord(seg.charAt(0))) chipsrc += '(?<!' + WRE + ')';                    /* границы только на внешних концах ключа, иначе «Образец{n» не склеить */
+        chipsrc += escRe(seg);
+        if (w === toks.length - 1 && isWord(seg.charAt(seg.length - 1))) chipsrc += '(?!' + WRE + ')';
+      }
+      var ep = en.split(/(\{\}|\{n\})/);
+      var rep = '', gi = 0;
+      for (var q = 0; q < ep.length; q++) {
+        if (ep[q] === '{}' || ep[q] === '{n}') rep += '$' + (++gi);
+        else rep += ep[q].replace(/\$/g, '$$$$');
+      }
+      FRAGS.push([new RegExp(chipsrc, 'g'), rep, ru.length, longestLit]);
     } else {
       EXACT[ru] = en;
-      /* чипы: не резать слова изнутри — границы слова только с тех сторон ключа, где он сам буквый */
+      /* чипы: не резать слова изнутри — границы слова только с тех сторон ключа, где он сам буквенный */
       var body = escRe(ru);
-      var lft = isWord(ru.charAt(0)) ? '(?<![0-9A-Za-zА-Яа-яЁё])' : '';
-      var rgt = isWord(ru.charAt(ru.length - 1)) ? '(?![0-9A-Za-zА-Яа-яЁё])' : '';
-      FRAGS.push([new RegExp(lft + body + rgt, 'g'), en, ru.length]);
+      var lft = isWord(ru.charAt(0)) ? '(?<!' + WRE + ')' : '';
+      var rgt = isWord(ru.charAt(ru.length - 1)) ? '(?!' + WRE + ')' : '';
+      FRAGS.push([new RegExp(lft + body + rgt, 'g'), en, ru.length, longestLit || ru]);
     }
   }
   WILD.sort(function (a, b) { return b[2] - a[2]; });
   FRAGS.sort(function (a, b) { return b[2] - a[2]; });   /* длинные фразы раньше коротких */
+  for (var z = 0; z < FRAGS.length; z++) FRAGS[z].push(FRAGS[z][3] ? FRAGS[z][3].charAt(0) : '');   /* [4] — первый символ зонда */
 })();
 
 function lang() { try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ru'; } catch (e) { return 'ru'; } }
@@ -47,14 +72,20 @@ window.langQs = function () { return '?lang=' + (lang() === 'en' ? 'en' : 'ru');
 
 function chipFragments(text) {
   var out = text, guard = 0;
-  while (CYR.test(out) && guard++ < 30) {
+  while (CYR.test(out) && guard++ < 14) {
     var before = out;
+    var have = {};                               /* алфавит строки: O(1)-отсев чипов до indexOf/regex */
+    for (var c = 0; c < out.length; c++) have[out.charAt(c)] = 1;
     for (var i = 0; i < FRAGS.length; i++) {
       var f = FRAGS[i];
+      if (f[3] && (!have[f[4]] || out.indexOf(f[3]) < 0)) continue;   /* зонд: без буквального куска чип не матчит */
+      f[0].lastIndex = 0;                        /* глобальный regex: test() двигает lastIndex — сбрасываем */
       if (f[0].test(out)) {
+        f[0].lastIndex = 0;
         if (f[1].indexOf('$') >= 0) out = out.replace(f[0], f[1]);          /* групповая подстановка {}-шаблона */
         else out = out.replace(f[0], function () { return f[1]; });         /* $ в тексте не трактуем */
       }
+      f[0].lastIndex = 0;
     }
     if (out === before) break;
   }
@@ -66,16 +97,18 @@ function lookup(text) {
   t = t.replace(/\s+/g, ' ');
   if (EXACT[t]) return chipFragments(text.replace(text.trim(), function () { return EXACT[t]; }));
   for (var i = 0; i < WILD.length; i++) {
+    if (WILD[i][3] && t.indexOf(WILD[i][3]) < 0) continue;
     var m = WILD[i][0].exec(t);
     if (m) {
-      var out = WILD[i][1], parts = out.split('{}');
+      var out = WILD[i][1], parts = out.split(/\{\}|\{n\}/);
       var res = '';
       for (var k = 0; k < parts.length; k++) res += parts[k] + (m[k + 1] || '');
-      return chipFragments(text.replace(t, function () { return res; }));
+      return chipFragments(text.indexOf(t) >= 0 ? text.replace(t, function () { return res; }) : res);
     }
   }
   var chipped = chipFragments(t);                          /* остаток: пофразовая замена */
-  if (chipped !== t) return text.replace(t, chipped);
+  if (chipped !== t) return text.indexOf(t) >= 0 ? text.replace(t, function () { return chipped; }) : chipped;   /* 
+ в тексте: нормализованный t туда не вставляется — берём chipped как есть */
   return null;
 }
 

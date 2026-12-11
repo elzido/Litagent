@@ -1,5 +1,3 @@
-/* litagent i18n: словарь RU ↔ EN. Формат: «русский ↔ english», одна строка — одна запись.
-   «{}» — плейсхолдер подставленного значения. Файлы: lang-dict.js + lang.js (подключены в webui и модулях). */
 window.LITAGENT_DICT = `
 litagent — веб-интерфейс ↔ litagent — web interface
 Поиск ↔ Search
@@ -725,7 +723,7 @@ Glass's Δ по SD контрольной группы ↔ Glass's Δ from contr
 Интерпретация: 0.2 малый / 0.5 средний / 0.8 большой ↔ Interpretation: 0.2 small / 0.5 medium / 0.8 large
 Конвертер размеров эффекта ↔ Effect-size converter
 Перевод между Cohen's d, корреляцией r, отношением шансов OR, logOR и f² Коэна. Формулы для равных групп по умолчанию; поля n1/n2 включают поправку a=(n1+n2)²/(n1·n2) для неравных групп. Таблица всех эквивалентов с формулами. Всё считается локально. ↔ Converts between Cohen's d, correlation r, odds ratio OR, logOR and Cohen's f². Equal-group formulas by default; n1/n2 fields enable the a=(n1+n2)²/(n1·n2) correction for unequal groups. Table of all equivalents with formulas. Computed locally.
-Переводы d ↔ r ↔ OR ↔ logOR ↔ f² ↔ Conversions d ↔ r ↔ OR ↔ logOR ↔ f²
+Переводы d ⟷ r ⟷ OR ⟷ logOR ⟷ f² ⟷ Conversions d ⟷ r ⟷ OR ⟷ logOR ↔ f²
 Поправка на неравные n1/n2: a = (n1+n2)²/(n1·n2) ↔ Unequal n1/n2 correction: a = (n1+n2)²/(n1·n2)
 Таблица всех эквивалентов и формулы ↔ Table of all equivalents and formulas
 Конструктор формы извлечения данных ↔ Data-extraction form builder
@@ -951,7 +949,7 @@ ROBINS-I (нерандомизированные вмешательства) ↔
 Причины исключения ↔ Exclusion reasons
 Счётчики PRISMA 2020 ↔ PRISMA 2020 counters
 Экспорт решений CSV и проекта JSON ↔ CSV decisions and JSON project export
-SE ↔ SD ↔ CI ↔ дисперсия ↔ SE ↔ SD ↔ CI ↔ variance
+SE ⟷ SD ⟷ CI ⟷ дисперсия ⟷ SE ⟷ SD ⟷ CI ↔ variance
 Пересчёт мер разброса по n и одной известной величине: SD, SE, дисперсия или полуширина 95% ДИ (t-распределение). SE=SD/√n, var=SD², полуширина ДИ = t_crit(n−1)·SE; обратный пересчёт из ДИ. Показывает все величины, t-критическое и формулы. Всё считается локально. ↔ Converts spread measures given n and one known quantity: SD, SE, variance or 95% CI half-width (t-distribution). SE=SD/√n, var=SD², CI half-width = t_crit(n−1)·SE; inverse conversion from a CI. Shows all quantities, t-critical and formulas. Computed locally.
 Конструктор поисковых запросов ↔ Search query builder
 Соберите булев запрос из блоков синонимов: OR внутри блока, AND между блоками, NOT для исключений. Готовые строки для PubMed (с тегами полей и MeSH), Scopus, Web of Science, Cochrane и мини-языка litagent — с копированием в один клик. ↔ Build a boolean query from synonym blocks: OR inside a block, AND between blocks, NOT for exclusions. Ready strings for PubMed (field tags and MeSH), Scopus, Web of Science, Cochrane and the litagent mini-language — one-click copy.
@@ -1276,7 +1274,7 @@ large effect ↔ large effect
 высокое ↔ high
 качество нерандомизированных исследований · до 9 ★ ↔ quality of non-randomized studies · up to 9 ★
 низкое ↔ low
-среднее ↔ moderate
+среднее ↔ mean
 Когортные и случай-контроль ↔ Cohort & case-control
 До 9 звёзд, 3 домена ↔ Up to 9 stars, 3 domains
 Официальные формулировки пунктов ↔ Official item wording
@@ -2770,8 +2768,8 @@ SE(ln оценки) ↔ SE (ln) of the estimate
 например: 25 ↔ e.g. 25
 пересчёт мер разброса · t-распределение ↔ spread-measure conversion · t-distribution
 полуширина 95% ДИ ↔ 95% CI half-width
-SE ↔ SD ↔ CI ↔ дисперсия ↔ SE ↔ SD ↔ CI ↔ variance
-SE ↔ SD ↔ CI ↔ дисперсия — litagent ↔ SE ↔ SD ↔ CI ↔ variance — litagent
+SE ⟷ SD ⟷ CI ⟷ дисперсия ⟷ SE ⟷ SD ⟷ CI ↔ variance
+SE ⟷ SD ⟷ CI ⟷ дисперсия — litagent ⟷ SE ⟷ SD ⟷ CI ↔ variance — litagent
 . Пороги условны и зависят от предметной области. ↔ . Thresholds are conventions and depend on the field.
 SD обеих групп должны быть больше нуля. ↔ Both group SDs must be greater than zero.
 95% ДИ для d ↔ 95% CI for d
@@ -3344,8 +3342,8 @@ RR и 95% ДИ ↔ RR and 95% CI
 SD и SE ↔ SD and SE
 SD → SE, дисперсия, полуширина 95% ДИ ↔ SD → SE, variance, 95% CI half-width
 SE (стандартная ошибка среднего) ↔ SE (standard error of the mean)
-SE ↔ SD ↔ CI ↔ дисперсия ↔ SE ↔ SD ↔ CI ↔ variance
-SE ↔ SD ↔ CI ↔ дисперсия — litagent ↔ SE ↔ SD ↔ CI ↔ variance — litagent
+SE ⟷ SD ⟷ CI ⟷ дисперсия ⟷ SE ⟷ SD ⟷ CI ↔ variance
+SE ⟷ SD ⟷ CI ⟷ дисперсия — litagent ⟷ SE ⟷ SD ⟷ CI ↔ variance — litagent
 SVG scatter + тренд ↔ SVG scatter + trend
 SVG scatter + линия ↔ SVG scatter + line
 SantaLucia J., PNAS 1998;95:1460–1465. Для длинных праймеров и буферов с Mg²⁺/dNTP точность ограничена: солевая поправка учитывает только Na+. ↔ SantaLucia J., PNAS 1998;95:1460–1465. For long primers and buffers with Mg²⁺/dNTP accuracy is limited: the salt correction accounts for Na+ only.
@@ -3714,7 +3712,7 @@ Q(p): h = (n−1)p, Q = x[⌊h⌋] + (h−⌊h⌋)·(x[⌊h⌋+1] − x[⌊h⌋]
 Для мета-анализа обычно используют Hedges' g (менее смещён при малых n). В разделе «Методы» укажите формулу SE(d) и источник порогов. ↔ Meta-analyses usually use Hedges' g (less biased for small n). In the Methods section state the SE(d) formula and the threshold source.
 d = (m₁ − m₂)/s_p, s_p = √[((n₁−1)s₁² + (n₂−1)s₂²)/(n₁+n₂−2)] g = d·J, J = 1 − 3/(4df − 1), df = n₁+n₂−2 SE_d = √[(n₁+n₂)/(n₁n₂) + d²/(2(n₁+n₂))] ↔ d = (m₁ − m₂)/s_p, s_p = √[((n₁−1)s₁² + (n₂−1)s₂²)/(n₁+n₂−2)] g = d·J, J = 1 − 3/(4df − 1), df = n₁+n₂−2 SE_d = √[(n₁+n₂)/(n₁n₂) + d²/(2(n₁+n₂))]
 Если n₁ и n₂ не указаны, группы считаются равными (a = 4). Для неравных групп заполните оба поля: a = (n₁+n₂)²/(n₁·n₂). ↔ If n₁ and n₂ are not given, groups are assumed equal (a = 4). For unequal groups fill both fields: a = (n₁+n₂)²/(n₁·n₂).
-Переводы d ↔ OR ↔ logOR не зависят от n. Переводы d ↔ r и f² ↔ r используют поправку a. Знак эффекта сохраняется, кроме входа f² (f² всегда ≥ 0). ↔ d ↔ OR ↔ logOR conversions do not depend on n. d ↔ r and f² ↔ r use the correction a. The effect sign is preserved, except f² input (always ≥ 0).
+Переводы d ⟷ OR ⟷ logOR не зависят от n. Переводы d ⟷ r и f² ⟷ r используют поправку a. Знак эффекта сохраняется, кроме входа f² (f² всегда ≥ 0). ⟷ d ⟷ OR ⟷ logOR conversions do not depend on n. d ⟷ r and f² ↔ r use the correction a. The effect sign is preserved, except f² input (always ≥ 0).
 Переводы приближённые (предполагают нормальность и равные дисперсии групп). Для мета-анализа предпочитайте исходную метрику исследования. ↔ Conversions are approximate (assume normality and equal variances). For meta-analysis prefer the study's original metric.
 Эквиваленты для ↔ Equivalents for
 r = d/√(d² + a), a = (n₁+n₂)²/(n₁·n₂) (равные n: a = 4) d = r·√a/√(1 − r²) (равные n: d = 2r/√(1 − r²)) logOR = d·π/√3 OR = exp(logOR) ↔ r = d/√(d² + a), a = (n₁+n₂)²/(n₁·n₂) (equal n: a = 4) d = r·√a/√(1 − r²) (equal n: d = 2r/√(1 − r²)) logOR = d·π/√3 OR = exp(logOR)
@@ -3873,7 +3871,7 @@ P-значения и множественные сравнения ↔ P-values
 выполняется ↔ in progress
 (повторов {}) ↔ ({} retries)
 мин ↔ min
-{} мин {} с ↔ {} min {} s
+{n} мин {n} с ↔ {n} min {n} s
 {} зап. · {} ↔ {} rec. · {}
 запусков ↔ runs
 Найденные записи ↔ Found records
@@ -3999,7 +3997,7 @@ litagent.toml — почта, ключи, LLM, скачивание и веб-и
 удалить статью ↔ delete article
 по нему карточка статьи покажет кнопку «докачать» ↔ the article card will then show a "download" button
 например title:({query}) ↔ e.g. title:({query})
-{} с ↔ {} s
+{n} с ↔ {n} s
 
 Заметки для модели: {} (меняются в конфиге) ↔ Notes for the model: {} (edited in Config)
 показано {} из {} ↔ showing {} of {}
@@ -4043,4 +4041,186 @@ HTTP-запросы ↔ HTTP requests
 значение ↔ value
 через ↔ separated by
 запятую ↔ commas
+
+P-значение из статистики — litagent ↔ P-value from a statistic — litagent
+Байес-фактор из p-значения — litagent ↔ Bayes factor from a p-value — litagent
+Введите p-значение ↔ Enter a p-value
+Значимые p-значения ↔ Significant p-values
+Всё считается локально. ↔ Everything is computed locally.
+Всё считается локально в браузере. ↔ Everything is computed locally in the browser.
+Аналог Rayyan — всё локально в браузере. ↔ A Rayyan analog — all local in the browser.
+или ↔ or
+название ↔ name
+эффект ↔ effect
+Контроль ↔ Control
+Лечение ↔ Treatment
+Ген ↔ Gene
+Группа ↔ Group
+Образец ↔ Sample
+время ↔ time
+статус ↔ status
+событие ↔ event
+цензор ↔ censored
+группа ↔ group
+успехов ↔ successes
+Молодые ↔ Young
+Пожилые ↔ Elderly
+нт ↔ nt
+umеренное ↔ moderate
+умеренное ↔ moderate
+длина ↔ length
+образца ↔ sample
+размер библиотеки ↔ library size
+по основаниям ↔ per base
+для одной или нескольких последовательностей ↔ for one or more sequences
+критерий включения ↔ inclusion criterion
+критерий исключения ↔ exclusion criterion
+пунктов ↔ items
+доменов ↔ domains
+оставить ↔ to keep
+экземпляр ↔ instance
+получен ↔ obtained
+или задан напрямую ↔ or given directly
+уровень ↔ level
+обратный пересчёт ↔ back-conversion
+Ввод сводных данных (n, среднее, SD) или сырых значений. ↔ Summary input (n, mean, SD) or raw values.
+Ввод сводных данных (n/среднее/SD) или сырых данных. ↔ Summary input (n/mean/SD) or raw data.
+GC% и AT%, длина и counts по основаниям для одной или нескольких последовательностей (FASTA). ↔ GC% and AT%, length and per-base counts for one or more sequences (FASTA).
+SE=SD/√n, var=SD², полуширина ДИ = t_crit(n−1)·SE; обратный пересчёт из ДИ. ↔ SE=SD/√n, var=SD², CI half-width = t_crit(n−1)·SE; inverse conversion from a CI.
+U1, U2, U, z с поправкой на связи, двустороннее и одностороннее p нормального приближения, опциональная поправка на непрерывность. ↔ U1, U2, U, z with tie correction, two-sided and one-sided normal-approximation p, optional continuity correction.
+z показывает, на сколько SD значение отклоняется от среднего: |z| ≤ 1 — около 68% значений, |z| ≤ 2 — около 95%, |z| ≤ 3 — около 99.7% (правило трёх сигм). ↔ z shows how many SD a value lies from the mean: |z| ≤ 1 — about 68% of values, |z| ≤ 2 — about 95%, |z| ≤ 3 — about 99.7% (three-sigma rule).
+ΔS после соли, кал/(моль·К) ↔ ΔS after salt, cal/(mol·K)
+Авто-определение типа по U/T, очистка FASTA-заголовков и пробелов, поддержка IUPAC-кодов вырожденности, состав оснований, копирование результатов. ↔ Auto type detection by U/T, FASTA-header and whitespace cleanup, IUPAC degeneracy codes, base composition, copy results.
+Восстанавливает приблизительный доверительный интервал из оценки эффекта и двустороннего p-значения методом Altman–Bland: z_p=Φ⁻¹(1−p/2), SE=|оценка|/z_p, CI=оценка±z_CI·SE. ↔ Recovers an approximate confidence interval from an effect estimate and a two-sided p-value by the Altman–Bland method: z_p=Φ⁻¹(1−p/2), SE=|estimate|/z_p, CI=estimate±z_CI·SE.
+Выберите тип исследования и добавьте работы. По каждому пункту официального чеклиста JBI (русский перевод) выберите ответ: Да / Нет / Неясно / Неприменимо. Доля «Да» считается только среди применимых пунктов («Неприменимо» исключается из знаменателя). ↔ Pick the study type and add papers. For each official JBI checklist item (Russian translation) choose: Yes / No / Unclear / Not applicable. The "Yes" share counts applicable items only ("Not applicable" is excluded from the denominator).
+Выдаёт ΔH, ΔS, GC%, длину; определяет самокомплементарность. ↔ Outputs ΔH, ΔS, GC%, length; detects self-complementarity.
+Вычисляет p-значение по статистике z, t, χ² или F с заданными степенями свободы и хвостом (двусторонний/правый/левый). ↔ Computes a p-value from a z, t, χ² or F statistic with given degrees of freedom and tail (two-sided/right/left).
+Готовые строки для PubMed (с тегами полей и MeSH), Scopus, Web of Science, Cochrane и мини-языка litagent — с копированием в один клик. ↔ Ready-made query strings for PubMed (field tags and MeSH), Scopus, Web of Science, Cochrane and the litagent mini-language — one-click copy.
+Двустороннее и одностороннее p, разность средних с CI95, Cohen's d. ↔ Two-sided and one-sided p, mean difference with CI95, Cohen's d.
+Для χ² и F всегда правый хвост. ↔ For χ² and F the right tail is always used.
+Для каждой строки — критерий включения, критерий исключения и обоснование. ↔ For each row — an inclusion criterion, an exclusion criterion and a rationale.
+Для отношений (OR/RR/HR) расчёт на лог-шкале с экспоненцированием границ. ↔ For ratios (OR/RR/HR) the math runs on the log scale with exponentiated bounds.
+Добавьте исследования и по каждому из 6 доменов QUIPS вынесите суждение о риске смещений. Сигнальные вопросы — подсказки (официальные формулировки QUIPS в переводе): они направляют рассуждение, но суждение по домену ставит человек. Общий итог вычисляется автоматически как худший домен. ↔ Add studies and judge each of the 6 QUIPS domains for risk of bias. Signaling questions are hints (official QUIPS wording, translated): they guide reasoning, but the domain judgment is made by the reviewer. The overall rating is computed automatically as the worst domain.
+Добавьте исследования и по каждому из 7 доменов вынесите суждение о риске смещений. Сигнальные вопросы — подсказки (официальные формулировки ROBINS-E в переводе): они направляют рассуждение, но итоговое суждение по домену ставит человек. Общий итог вычисляется автоматически как худший домен. ↔ Add studies and judge each of the 7 domains for risk of bias. Signaling questions are hints (official ROBINS-E wording, translated): they guide reasoning, but the final domain judgment is made by the reviewer. The overall rating is computed automatically as the worst domain.
+Добавьте исследования и по каждому из 7 доменов вынесите суждение о риске смещений. Сигнальные вопросы — подсказки (официальные формулировки ROBINS-I в переводе): они направляют рассуждение, но итоговое суждение по домену ставит человек. Общий итог вычисляется автоматически как худший домен. ↔ Add studies and judge each of the 7 domains for risk of bias. Signaling questions are hints (official ROBINS-I wording, translated): they guide reasoning, but the final domain judgment is made by the reviewer. The overall rating is computed automatically as the worst domain.
+Доверительные интервалы для среднего (n, среднее, SD или SE; t-распределение) и для доли (x успехов из n): Wald, Wilson и точный Clopper–Pearson через обратную неполную бета-функцию. ↔ Confidence intervals for a mean (n, mean, SD or SE; t-distribution) and a proportion (x successes of n): Wald, Wilson and exact Clopper–Pearson via the inverse incomplete beta function.
+Интерактивный чеклист PRISMA-ScR для обзорных (scoping) обзоров: 20 обязательных пунктов и 2 дополнительных. ↔ Interactive PRISMA-ScR checklist for scoping reviews: 20 required and 2 optional items.
+Интерпретация величины эффекта (0.2/0.5/0.8). ↔ Effect-size interpretation (0.2/0.5/0.8).
+Колонка длины гена в kb (или общая длина), размеры библиотек, переключатель метода, таблица результатов и CSV-экспорт. ↔ Gene-length column in kb (or a common length), library sizes, method switch, results table and CSV export.
+Комплемент, реверс и обратный комплемент последовательности ДНК/РНК. ↔ Complement, reverse and reverse complement of a DNA/RNA sequence.
+Конструктор таблицы критериев отбора исследований по PICOS+: популяция, вмешательство, компаратор, исходы, дизайн и свои строки. ↔ PICOS+ eligibility table builder: population, intervention, comparator, outcomes, design and custom rows.
+Критерий χ² Пирсона для таблицы сопряжённости r×c и для согласия с ожидаемым распределением. ↔ Pearson's χ² test for r×c contingency tables and goodness-of-fit to an expected distribution.
+Критическая оценка исследований по чеклистам JBI: РКИ (13 пунктов), когортные и случай-контроль (11), поперечные (8), серии случаев (10), качественные (10). ↔ Critical appraisal of studies with JBI checklists: RCTs (13 items), cohort and case-control (11), cross-sectional (8), case series (10), qualitative (10).
+Найдите и удалите дубликаты в списке литературы: вставьте CSV, RIS, BibTeX или строки «год; название; DOI». ↔ Find and remove duplicates in a reference list: paste CSV, RIS, BibTeX or lines of "year; name; DOI".
+Непараметрическое сравнение двух независимых выборок по сырым данным. ↔ Nonparametric comparison of two independent samples from raw data.
+Нормализация матрицы counts RNA-seq (строки — гены, столбцы — образцы) методами CPM, TPM и FPKM. ↔ Normalization of an RNA-seq count matrix (rows — genes, columns — samples) by CPM, TPM and FPKM.
+Округление вверх, формулы и предупреждения. ↔ Rounded up, with formulas and warnings.
+Отбор исследований для систематического обзора: импорт RIS, PubMed .nbib/MEDLINE, CSV/TSV с автодедупликацией, критерии включения и сигналы исключения, ранжирование по релевантности, подсветка терминов, скрининг с клавиатуры (i/m/e), причины исключения, счётчики PRISMA 2020 и экспорт решений. ↔ Study selection for a systematic review: RIS, PubMed .nbib/MEDLINE and CSV/TSV import with auto-dedup, inclusion criteria and exclusion signals, relevance ranking, term highlighting, keyboard screening (i/m/e), exclusion reasons, PRISMA 2020 counters and decision export.
+Ответы Да/Нет/Неясно/Неприменимо, доля «Да» среди применимых, условная рекомендация (включить/обсудить/исключить), сводная таблица и CSV. ↔ Yes/No/Unclear/Not applicable answers, "Yes" share among applicable items, conditional recommendation (include/discuss/exclude), summary table and CSV.
+Отмечайте выполнение, добавляйте заметки и номер раздела — прогресс считается сам, итог выгружается в CSV для приложения к рукописи. ↔ Tick completion, add notes and a section number — progress is computed automatically and the result exports to CSV as a manuscript appendix.
+Отношение шансов и CI95 по Вульффу; при нулях — поправка +0.5 с пометкой. ↔ Odds ratio and CI95 by the Woolf method; zero cells get a +0.5 correction, flagged.
+Оценка среднего и стандартного отклонения из медианы, межквартильного размаха и/или диапазона по методам Wan et al. ↔ Mean and standard-deviation estimates from the median, IQR and/or range by the Wan et al. methods.
+Пакетный режим для нескольких групп, экспорт CSV. ↔ Batch mode for several groups, CSV export.
+Перевод между Cohen's d, корреляцией r, отношением шансов OR, logOR и f² Коэна. ↔ Conversion between Cohen's d, correlation r, odds ratio OR, logOR and Cohen's f².
+Переводы приближённые (предполагают нормальность и равные дисперсии групп). Для мета-анализа предпочитайте исходную метрику исследования; конвертацию указывайте в «Методах». ↔ Conversions are approximate (assume normality and equal group variances). For meta-analysis prefer the study's original metric; report the conversion in Methods.
+Пересчёт мер разброса по n и одной известной величине: SD, SE, дисперсия или полуширина 95% ДИ (t-распределение). ↔ Converts spread measures given n and one known quantity: SD, SE, variance or 95% CI half-width (t-distribution).
+Показывает p, интерпретацию против нулевой гипотезы, формулу и таблицу p для всех хвостов (z/t). ↔ Shows p, its interpretation against the null hypothesis, the formula and a p table for all tails (z/t).
+Показывает все величины, t-критическое и формулы. ↔ Shows all quantities, t-critical and the formulas.
+Полная описательная статистика по сырым данным: n, сумма, среднее, медиана, min/max, квартили Q1/Q3 (тип 7), IQR, выборочные SD и дисперсия, SE, 95% ДИ среднего (t), асимметрия (adjusted Fisher–Pearson), эксцесс с поправкой, выбросы по 1.5·IQR, таблица частот. ↔ Full descriptive statistics of raw data: n, sum, mean, median, min/max, quartiles Q1/Q3 (type 7), IQR, sample SD and variance, SE, 95% mean CI (t), skewness (adjusted Fisher–Pearson), corrected kurtosis, 1.5·IQR outliers, frequency table.
+Поправка Йейтса для 2×2, V Крамера, таблица ожидаемых частот, предупреждения при малых ожидаемых (<5 и <1). ↔ Yates correction for 2×2, Cramér's V, expected-count table, warnings for small expected counts (<5 and <1).
+Предупреждение при малых выборках (n<20). ↔ Warning for small samples (n<20).
+При нулевых ячейках — поправка Холдейна (+0.5) с пометкой. ↔ Zero cells get Haldane's +0.5 correction, flagged.
+Проверка асимметрии подсказывает, когда пересчёт по нормальному распределению ненадёжен. ↔ The skewness check flags when normal-based conversion is unreliable.
+Пропущено строк: {n} (проверьте формат). ↔ Skipped rows: {n} (check the format).
+Пропущено строк: {n} — некорректные счётчики. ↔ Skipped rows: {n} — invalid counts.
+Пропущено строк: {n} — некорректные числа или p вне (0; 1]. ↔ Skipped rows: {n} — bad numbers or p outside (0; 1].
+Пропущено строк: {n} — некорректные числа или ДИ. ↔ Skipped rows: {n} — bad numbers or CI.
+Пропущено строк: {n} — некорректные числа или размер ≤ 0. ↔ Skipped rows: {n} — bad numbers or size ≤ 0.
+Пропущено строк: {n} — нужны корректные счётчики (0 ≤ события ≤ n, n > 0). ↔ Skipped rows: {n} — valid counts required (0 ≤ events ≤ n, n > 0).
+Пропущено строк: {n} — нужны числа x, y и размер > 0. ↔ Skipped rows: {n} — numbers x, y and size > 0 required.
+Пропущено строк: {n} — нужны эффект и границы ДИ (hi ≥ lo). ↔ Skipped rows: {n} — effect and CI bounds required (hi ≥ lo).
+Пропущено строк: {n} — проверьте формат и диапазон p (0; 1]. ↔ Skipped rows: {n} — check the format and the p range (0; 1].
+Публикационный forest plot из эффектов и доверительных интервалов исследований: фиксированная и случайная модели (DerSimonian–Laird и REML), уровни доверия 80–99%, подгруппы, гетерогенность Q, I², τ², предсказательный интервал, анализ чувствительности leave-one-out. ↔ Publication-ready forest plot from study effects and confidence intervals: fixed and random effects (DerSimonian–Laird and REML), 80–99% confidence levels, subgroups, heterogeneity Q, I², τ², prediction interval, leave-one-out sensitivity analysis.
+Разделители: «;», табуляция или запятая. Первая строка может быть заголовком образцов. Для TPM/FPKM нужна длина каждого гена в kb (колонка или общее значение); для CPM длина не нужна. ↔ Separators: ";", tab or comma. The first row may be a sample header. TPM/FPKM need each gene's length in kb (column or shared value); CPM does not.
+Расчёт Tm праймеров двумя методами: правило Уоллеса (для ≤13 нт) и nearest-neighbor SantaLucia 1998 с инициацией по концам, солевой поправкой по Na+ и учётом концентрации праймера. ↔ Primer Tm by two methods: Wallace rule (for ≤13 nt) and SantaLucia 1998 nearest-neighbor with end initiation, Na+ salt correction and primer concentration.
+Расчёт необходимого размера выборки для оценки среднего и доли (с поправкой на конечную популяцию), а также для сравнения двух средних и двух долей. ↔ Sample size needed to estimate a mean and a proportion (finite-population correction), and to compare two means or two proportions.
+Расчёт отношения шансов по таблице 2×2: OR, lnOR, стандартная ошибка SE=√(1/a+1/b+1/c+1/d), 95% ДИ, z-статистика и двустороннее p. ↔ Odds ratio from a 2×2 table: OR, lnOR, standard error SE=√(1/a+1/b+1/c+1/d), 95% CI, z-statistic and two-sided p.
+Скользящее окно GC% с настройкой окна и шага, SVG-график по позиции, таблица по последовательностям, CSV-экспорт. ↔ Sliding-window GC% with adjustable window and step, SVG position plot, per-sequence table, CSV export.
+Соберите булев запрос из блоков синонимов: OR внутри блока, AND между блоками, NOT для исключений. ↔ Build a Boolean query from synonym blocks: OR inside a block, AND between blocks, NOT for exclusions.
+Совпадения по DOI и нормализованному названию, выбор какой экземпляр оставить, экспорт очищенного списка и отчёта. ↔ Matches by DOI and normalized title, choice of which copy to keep, export of the cleaned list and a report.
+Сравнение средних двух независимых групп: режимы Стьюдента (pooled) и Уэлча, оба результата сразу. ↔ Compares means of two independent groups: Student (pooled) and Welch modes, both results at once.
+Сравнивает 2 или 3 множества (списки исследований, генов, исходов): круги Венна с мощностями всех областей пересечения, раскрывающиеся списки элементов каждой области, экспорт CSV областей и SVG. ↔ Compares 2 or 3 sets (study, gene or outcome lists): Venn circles with cardinalities of every region, expandable element lists per region, CSV and SVG export of regions.
+Стандартизация значений нормального распределения: z=(x−μ)/σ и перцентиль Φ(z)·100; обратный пересчёт перцентиля в x=μ+Φ⁻¹(p)·σ; таблица z-оценок для сырых данных (выборочные среднее и SD). ↔ Standardization for a normal distribution: z=(x−μ)/σ and percentile Φ(z)·100; inverse percentile to x=μ+Φ⁻¹(p)·σ; z-score table for raw data (sample mean and SD).
+Стандартизованная разность средних двух групп: Cohen's d с объединённым SD, Hedges' g с поправкой на малую выборку, SE(d) и 95% ДИ, Glass's Δ по SD контрольной группы. ↔ Standardized mean difference of two groups: Cohen's d with pooled SD, Hedges' g with small-sample correction, SE(d) and 95% CI, Glass's Δ from the control-group SD.
+Строит dot plot эффектов исследований с доверительными интервалами: горизонтальные точки с усами ДИ, линия нуля (или 1 для отношений), опциональный ромб суммарного эффекта, подписи исследований и шкала снизу. ↔ Builds a dot plot of study effects with confidence intervals: horizontal points with CI whiskers, a zero line (or 1 for ratios), an optional summary-effect diamond, study labels and a bottom axis.
+Строит вулканный график по log2FC и p-значениям: настраиваемые пороги значимости (|log2FC| и p), раскраска вверх/вниз/незначимо, подписи топ-точек, hover-подсказки, оси, сетка и легенда. ↔ Builds a volcano plot from log2FC and p-values: adjustable significance thresholds (|log2FC| and p), up/down/not-significant coloring, labels for top points, tooltips, axes, grid and legend.
+Строит график L'Abbé для бинарных исходов: риск в контроле против риска при вмешательстве, диагональ y=x, точки выше/ниже окрашены, размер пузыря пропорционален точности (1/SE², опция), подписи осей и hover-подсказки. ↔ Builds an L'Abbé plot for binary outcomes: control risk vs intervention risk, y=x diagonal, points above/below colored, bubble size ∝ precision (1/SE², option), axis labels and tooltips.
+Строит пузырьковую диаграмму по строкам «x; y; размер; метка»: радиус пропорционален корню из размера (масштаб настраивается), оси с делениями и сеткой, подписи точек, цвет по знаку y или единый, hover-подсказки. ↔ Builds a bubble chart from rows "x; y; size; label": radius ∝ √size (adjustable scale), axes with ticks and grid, point labels, color by sign of y or uniform, tooltips.
+Строит тепловую карту матрицы значений (эффекты, экспрессия, корреляции): подписи строк и столбцов, дивергентная шкала синий–белый–красный, автоматический или ручной диапазон, значения в ячейках, легенда-градиент. ↔ Builds a heatmap of a value matrix (effects, expression, correlations): row and column labels, blue–white–red divergent scale, automatic or manual range, in-cell values, gradient legend.
+Таблица всех эквивалентов с формулами. ↔ Table of all equivalents with formulas.
+Точный критерий Фишера для таблицы 2×2: двустороннее p (сумма гипергеометрических вероятностей таблиц с P≤P наблюдаемой), односторонние левый/правый хвосты. ↔ Fisher's exact test for a 2×2 table: two-sided p (sum of hypergeometric probabilities of tables with P ≤ observed), one-sided left/right tails.
+Трансляция последовательности ДНК в белок по стандартной генетической таблице (все 64 кодона, стоп-кодоны '*'). ↔ Translates a DNA sequence into protein using the standard genetic table (all 64 codons, stop codons '*').
+Уровни 90/95/99%. ↔ Levels 90/95/99%.
+Уровни 95/99%. ↔ Levels 95/99%.
+Формулы для равных групп по умолчанию; поля n1/n2 включают поправку a=(n1+n2)²/(n1·n2) для неравных групп. ↔ Formulas assume equal groups by default; n1/n2 fields add the a=(n1+n2)²/(n1·n2) correction for unequal groups.
+Формулы и экспорт в CSV. ↔ Formulas and CSV export.
+Формулы, предупреждения о малых выборках и крайних долях. ↔ Formulas, warnings for small samples and extreme proportions.
+Шаблоны-примеры, предпросмотр таблицы, экспорт текста для протокола и CSV. ↔ Example templates, table preview, protocol text and CSV export.
+Шесть рамок считывания: 3 прямых и 3 обратного комплемента, опция старта от первого ATG, подсветка стоп-кодонов, копирование. ↔ Six reading frames: 3 forward and 3 reverse-complement, optional first-ATG start, stop-codon highlighting, copy.
+Экспорт SVG/PNG и CSV, автоабзац «Методы». ↔ SVG/PNG and CSV export, an auto-generated Methods paragraph.
+Окно ({n} нт) больше длины последовательности «{}» ({n} нт) — график не построен. ↔ The window ({n} nt) exceeds the length of sequence "{}" ({n} nt) — chart not drawn.
+ДИ доли · x = {} из {} · p̂ = {} · уровень {} ↔ CI of a proportion · x = {} of {} · p̂ = {} · level {}
+
+проверьте формат ↔ check the format
+некорректные счётчики ↔ invalid counts
+некорректные числа ↔ bad numbers
+вне (0; 1] ↔ outside (0; 1]
+нужны ↔ required
+корректные счётчики ↔ valid counts
+размер ≤ 0 ↔ size ≤ 0
+числа ↔ numbers
+диапазон ↔ range
+границы ↔ bounds
+график не построен ↔ chart not drawn
+больше длины последовательности ↔ exceeds the sequence length
+Инициация ↔ Initiation
+терминальный ↔ terminal
+моль/л ↔ mol/L
+Солевая поправка ↔ Salt correction
+Асимметрия ↔ Skewness
+Эксцесс ↔ Kurtosis
+Выбросы ↔ Outliers
+квартили ↔ quartiles
+тип ↔ type
+выборочные ↔ sample
+средних ↔ means
+разность средних ↔ mean difference
+вмешательство снижает риск ↔ intervention lowers risk
+ниже диагонали ↔ below the diagonal
+выше диагонали ↔ above the diagonal
+риск в контроле ↔ control risk
+события_К ↔ events_C
+события_Т ↔ events_T
+риск при вмешательстве ↔ intervention risk
+или просто строки ↔ or plain lines
+год ↔ year
+Контрольная ↔ Control
+или задан напрямую ↔ or given directly
+или общая длина ↔ or a common length
+или общее значение ↔ or a shared value
+первая строка ↔ the first row
+заголовком образцов ↔ sample header
+остальные ↔ the rest
+направления ↔ directions
+выберите ↔ choose
+Образец{n} ↔ Sample{n}
+Ген {n} ↔ Gene {n}
+Группа {n} ↔ Group {n}
+Строка {n} ↔ Row {n}
+
+контрольной группы ↔ control group
+события ↔ events
+и размер ↔ and size
+размер ↔ size
+вид ↔ format
 `;
